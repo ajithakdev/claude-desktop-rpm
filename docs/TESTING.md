@@ -31,12 +31,12 @@ tests/sandbox.sh   # needs podman; SKIP_COWORK=1 skips the QEMU download
 - [ ] `cowork` restores `edk2-ovmf`'s links when an older release replaced them
 - [ ] `links` refuses without `xdg-utils` and writes nothing, then writes one root-owned `/usr/local/bin/xdg-open` that no package owns, runs again cleanly, and leaves an `xdg-open` or a symlink it did not write alone
 
-`tests/mock-repo.sh` serves a fake repository on 127.0.0.1 and runs full installs into temporary folders. It checks that each of these is refused: a signature from a second key in `key.asc`, a `key.asc` without Anthropic's key, a bad signature, an expired index, a missing `Valid-Until`, a tampered `Packages`, a tampered `.deb`, an odd package path, and an older version. It also checks that a clean fake repository installs, and that `self-update` installs a script matching its `SHA256SUMS` but refuses a wrong checksum or a checksum line for another file.
+`tests/mock-repo.sh` serves a fake repository on 127.0.0.1 and runs full installs into temporary folders. It checks that clean repositories install with either `InRelease` or `Release` plus `Release.gpg`. Both formats refuse a signature from a second key in `key.asc`, a bad signature, an expired index, a missing `Valid-Until`, a tampered `Packages`, a tampered `.deb`, an odd package path, and an older version. It also checks that a missing pinned key is refused, a missing `Release` or `Release.gpg` stops the fallback, and neither a bad `InRelease` signature nor an HTTP 500 triggers the fallback. `self-update` installs a script matching its `SHA256SUMS` but refuses a wrong checksum or a checksum line for another file.
 
 `tests/e2e.sh` downloads the real package from Anthropic and installs it into a temporary folder, so it never touches `~/.local`. It checks:
 
-- [ ] the signing key, `InRelease` signature and both checksums pass (any failure stops the install)
-- [ ] Anthropic's real index is accepted; an index signed by a second key in `key.asc`, or by an expired pinned key, is refused; unsigned text after the signature is dropped
+- [ ] the signing key, live repository metadata signature (inline or detached) and both checksums pass (any failure stops the install)
+- [ ] a test `InRelease` signed by a second key in `key.asc`, or by an expired pinned key, is refused; unsigned text after the inline signature is dropped
 - [ ] `update` refuses to install an older version
 - [ ] `self-update` installs the latest release's script, it matches the published `SHA256SUMS`, and a second run changes nothing
 - [ ] the app, version file, launcher, menu entry, `claude://` handler, icons, search provider and the script's own copy are in place

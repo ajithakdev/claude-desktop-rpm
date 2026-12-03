@@ -19,7 +19,7 @@ Don't run a contributor's code on your own machine until you have read every lin
 List every file the PR touches and mark the high-scrutiny ones:
 
 - anything that runs under `sudo` (`cowork`, `links`) or writes outside `~/.local`
-- the verification chain: key fingerprint, `InRelease` signature, `Valid-Until`, the `Packages` and `.deb` checksums, `self-update`
+- the verification chain: key fingerprint, inline or detached repository signature, `Valid-Until`, the `Packages` and `.deb` checksums, `self-update`
 - `.github/` (workflows, CODEOWNERS, dependabot), `tests/` and `SECURITY.md`
 - the generated launcher (`write_launcher`), the desktop entry and the systemd units, since they run on every launch
 

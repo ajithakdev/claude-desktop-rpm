@@ -111,8 +111,8 @@ flowchart LR
     E -. daily timer .-> A
 ```
 
-1. Download Anthropic's signing key and the repository index (`InRelease`) from `downloads.claude.ai`.
-2. Check the key's fingerprint against the one pinned in the script, check that the index carries a good signature from that key, and check its `Valid-Until` date.
+1. Download Anthropic's signing key and repository metadata from `downloads.claude.ai`. Use `InRelease` if present, or `Release` plus `Release.gpg` if `InRelease` returns HTTP 404.
+2. Check the key's fingerprint against the one pinned in the script, verify the metadata signature with that key, and check the signed `Valid-Until` date.
 3. Download the package list, compare its SHA256 with the index, and read the newest version from it. The package path must look like Anthropic's, and a version older than the installed one is refused unless you pass `--force`.
 4. Download the `.deb` and compare its SHA256 with the package list.
 5. Unpack it with `ar` and `tar` into a new folder, then swap it in place of the old one. Write the launcher, desktop entry, icons and GNOME search provider.
