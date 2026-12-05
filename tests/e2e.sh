@@ -183,8 +183,8 @@ check "Fedora: dnf, gnupg2, edk2-ovmf" test "$(distro_of "$o/fedora")" = "fedora
 check "no os-release: Fedora" test "$(distro_of "$o/missing")" = "fedora dnf gnupg2 edk2-ovmf"
 printf 'ID=fedora\nID=opensuse-leap\n' > "$o/two-ids"
 check "two ID lines: the first one counts" test "$(distro_of "$o/two-ids")" = "fedora dnf gnupg2 edk2-ovmf"
-check "the missing-tools hint names zypper on Tumbleweed" \
-  bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2"' _ "$o/tw" "$SCRIPT"
+check "the missing-tools hint names zypper and gawk on Tumbleweed" \
+  bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2 gawk"' _ "$o/tw" "$SCRIPT"
 
 echo "== cowork links only where nothing is, or relinks its own links"
 l=$o/links; mkdir -p "$l/dir"; : > "$l/fw"; : > "$l/other"; : > "$l/real"

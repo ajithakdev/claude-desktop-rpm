@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- openSUSE setup instructions and the missing-tools hint now include `gawk`, which provides `awk` on fresh Tumbleweed containers ([#41](https://github.com/ajithakdev/claude-desktop-rpm/issues/41)).
+
 ## [1.4.0] - 2026-12-05
 
 ### Added
