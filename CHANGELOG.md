@@ -8,7 +8,7 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 - openSUSE Tumbleweed ([#17](https://github.com/ajithakdev/claude-desktop-rpm/issues/17)): the script uses zypper and openSUSE's package names, and `cowork` links openSUSE's firmware into `/usr/share/OVMF`, where the app looks for it. Leap takes the same path but is untested beyond a Leap 16.0 container. Fedora is unchanged.
 
 ### Fixed
-- Install and update accept Anthropic's detached `Release.gpg` signature when `InRelease` returns HTTP 404, with the same signature, date and checksum checks.
+- Install and update stopped with "InRelease signature check failed" once Anthropic's repository began answering HTTP 404 for `InRelease`. On a 404 the script now checks `Release` against its detached `Release.gpg`, with the same pinned key, date and checksum checks ([#35](https://github.com/ajithakdev/claude-desktop-rpm/issues/35)).
 - `doctor` lists the GNOME search provider only on GNOME, instead of an "ok" line on KDE and other desktops ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)).
 - `doctor` on COSMIC no longer suggests installing the GNOME or KDE portal for the Quick Entry hotkey. COSMIC's portal has no global shortcuts yet, so it points to the tray icon instead ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)).
 - The guide explains that Claude waits while a new keyring asks for its password on first launch ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)).
