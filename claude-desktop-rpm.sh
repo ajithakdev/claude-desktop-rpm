@@ -62,31 +62,58 @@ need() {
 installed_version() { cat "$VERSION_FILE" 2>/dev/null || echo none; }
 app_running() { pgrep -f "^$APP_DIR/claude-desktop" >/dev/null; }
 
-# Writes the signed text of $1 to $2, only if the pinned key itself made a good signature.
 # A good signature alone is not enough: key.asc could carry a second key.
-verify_inrelease() {
-  local status=$2.status
-  gpg -q --status-fd 3 --decrypt "$1" 3>"$status" >"$2" 2>/dev/null || die "InRelease signature check failed"
+verify_release_signer() {
   # VALIDSIG: field 3 is the signing (sub)key, the last field its primary key.
   # GOODSIG (by long key ID) is only printed when that key is not expired or revoked.
   awk -v k="$KEY_FPR" '
     $2 == "GOODSIG" { good[$3] = 1 }
     $2 == "VALIDSIG" && $NF == k { pinned[substr($3, length($3) - 15)] = 1 }
-    END { for (id in pinned) if (id in good) exit 0; exit 1 }' "$status" \
-    || die "InRelease is not signed by Anthropic's key ($KEY_FPR), or that key is expired or revoked"
-  rm -f "$status"
+    END { for (id in pinned) if (id in good) exit 0; exit 1 }' "$1" \
+    || die "$2 is not signed by Anthropic's key ($KEY_FPR), or that key is expired or revoked"
+  rm -f "$1"
+}
+
+# Extract only the signed text, with no unsigned material before or after it.
+verify_inrelease() {
+  local status=$2.status
+  gpg -q --batch --no-auto-key-retrieve --status-fd 3 --decrypt "$1" 3>"$status" >"$2" 2>/dev/null \
+    || die "InRelease signature check failed"
+  verify_release_signer "$status" InRelease
+}
+
+verify_detached_release() {
+  local status=$2.status
+  gpg -q --batch --no-auto-key-retrieve --status-fd 3 --verify "$1" "$2" 3>"$status" 2>/dev/null \
+    || die "Release.gpg signature check failed"
+  verify_release_signer "$status" Release
+}
+
+# Leave a verified Release file in $1, regardless of how the signature was published.
+fetch_release() {
+  local work=$1 base=$REPO/dists/stable http rc=0
+  http=$(curl "${CURL_OPTS[@]}" -fsLo "$work/InRelease" -w '%{http_code}' "$base/InRelease") || rc=$?
+  case "$rc:$http" in
+    0:200) verify_inrelease "$work/InRelease" "$work/Release" ;;
+    22:404) # Only a missing InRelease allows the detached signature, not a failed verification.
+      curl "${CURL_OPTS[@]}" -fsSLo "$work/Release" "$base/Release" || die "could not download Release"
+      curl "${CURL_OPTS[@]}" -fsSLo "$work/Release.gpg" "$base/Release.gpg" || die "could not download Release.gpg"
+      verify_detached_release "$work/Release.gpg" "$work/Release" ;;
+    *) die "could not download InRelease (HTTP $http, curl exit $rc)" ;;
+  esac
 }
 
 # Prints "version<TAB>filename<TAB>sha256" of the newest package in the signed index.
 latest_package() {
   local work=$1
-  curl "${CURL_OPTS[@]}" -fsSLo "$work/key.asc" "$KEY_URL"
-  export GNUPGHOME="$work/gnupg"; mkdir -m 700 "$GNUPGHOME"
-  gpg -q --import "$work/key.asc" 2>/dev/null
+  # This function runs inside $(...), where Bash does not normally inherit errexit.
+  curl "${CURL_OPTS[@]}" -fsSLo "$work/key.asc" "$KEY_URL" || die "could not download signing key"
+  export GNUPGHOME="$work/gnupg"
+  mkdir -m 700 "$GNUPGHOME" || die "could not create temporary keyring directory"
+  gpg -q --batch --import "$work/key.asc" 2>/dev/null || die "could not import signing key"
   gpg --with-colons --list-keys | grep -q "^fpr:::::::::$KEY_FPR:" || die "signing key fingerprint mismatch"
 
-  curl "${CURL_OPTS[@]}" -fsSLo "$work/InRelease" "$REPO/dists/stable/InRelease"
-  verify_inrelease "$work/InRelease" "$work/Release"
+  fetch_release "$work"
 
   # An expired index could be an old signed copy replayed to hold back updates.
   local until until_s

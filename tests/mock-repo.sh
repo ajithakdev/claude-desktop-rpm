@@ -18,9 +18,9 @@ gpg -q --armor --export "$ATK_FPR" > "$S/attacker.asc"
 curl -fsSL --retry 3 https://downloads.claude.ai/claude-desktop/key.asc -o "$S/anthropic.asc"
 cat "$S/anthropic.asc" "$S/attacker.asc" > "$S/both.asc"
 
-# build_repo <key.asc to serve> <version> [tamper]: a signed repo holding one tiny fake package.
+# build_repo <key.asc to serve> <version> [tamper] [inline|detached]: a repo with one tiny fake package.
 build_repo() {
-  local keyfile=$1 version=$2 tamper=${3:-} m=$S/www k=$S/pkg
+  local keyfile=$1 version=$2 tamper=${3:-} format=${4:-inline} m=$S/www k=$S/pkg
   local deb=pool/main/c/claude-desktop/claude-desktop_${version}_$ARCH.deb idx=dists/stable/main/binary-$ARCH/Packages
   rm -rf "${m:?}"/* "$k"; mkdir -p "$m/${idx%/*}" "$m/${deb%/*}" "$k/root/usr/lib/claude-desktop" \
     "$k/root/usr/share/applications" "$k/root/usr/share/icons/hicolor/256x256/apps"
@@ -42,11 +42,18 @@ build_repo() {
 
   local until=+7 vu
   [ "$tamper" = expired ] && until=-1
-  vu="Valid-Until: $(date -u -d "$until days" '+%a, %d %b %Y %H:%M:%S UTC')"
+  vu="Valid-Until: $(LC_ALL=C date -u -d "$until days" '+%a, %d %b %Y %H:%M:%S UTC')"
   [ "$tamper" = novaliduntil ] && vu=
-  printf 'Origin: Mock\nSuite: stable\n%s\nSHA256:\n %s %s main/binary-%s/Packages\n' "$vu" "$psha" "$psize" "$ARCH" > "$S/Release"
-  gpg -q --batch -u "$ATK_FPR" --clearsign -o "$m/dists/stable/InRelease" "$S/Release" 2>/dev/null
-  [ "$tamper" = badsig ] && sed -i 's/^Origin: Mock/Origin: Mocc/' "$m/dists/stable/InRelease"
+  local meta=$m/dists/stable
+  printf 'Origin: Mock\nSuite: stable\n%s\nSHA256:\n %s %s main/binary-%s/Packages\n' "$vu" "$psha" "$psize" "$ARCH" > "$meta/Release"
+  gpg -q --batch -u "$ATK_FPR" --detach-sign -o "$meta/Release.gpg" "$meta/Release" 2>/dev/null
+  if [ "$format" = inline ]; then
+    gpg -q --batch -u "$ATK_FPR" --clearsign -o "$meta/InRelease" "$meta/Release" 2>/dev/null
+    # Leave the detached signature valid to catch fallback after failed inline verification.
+    [ "$tamper" != badsig ] || sed -i 's/^Origin: Mock/Origin: Mocc/' "$meta/InRelease"
+  elif [ "$tamper" = badsig ]; then
+    sed -i 's/^Origin: Mock/Origin: Mocc/' "$meta/Release"
+  fi
   cp "$keyfile" "$m/key.asc"
 }
 
@@ -60,9 +67,10 @@ pin() {
 pass=0 failed=0
 # run <what> <installed|refused> <text the output must contain> [prefix to reuse]
 run() {
-  local p=${4:-$(mktemp -d -p "$S")} out rc got=refused
+  local p=${4:-$(mktemp -d -p "$S")} out rc got=unexpected
   out=$(env -u GNUPGHOME -u XDG_CONFIG_HOME CLAUDE_DESKTOP_PREFIX="$p" HOME="$p/home" "$S/run.sh" install 2>&1); rc=$?
-  if [ $rc -eq 0 ] && grep -q '^echo fake' "$p/lib/claude-desktop/claude-desktop" 2>/dev/null; then got=installed; fi
+  if [ "$rc" -ne 0 ]; then got=refused
+  elif grep -q '^echo fake' "$p/lib/claude-desktop/claude-desktop" 2>/dev/null; then got=installed; fi
   if [ "$got" = "$2" ] && grep -q "$3" <<< "$out"; then
     echo "  ok: $1 ($got)"; pass=$((pass + 1))
   else
@@ -71,39 +79,68 @@ run() {
 }
 
 mkdir -p "$S/www"
-python3 -m http.server -b 127.0.0.1 -d "$S/www" "$PORT" >/dev/null 2>&1 & SRV=$!
-for _ in $(seq 50); do curl -fs "$URL/" >/dev/null && break; sleep 0.1; done
+python3 -I - "$S/www" "$PORT" >/dev/null 2>&1 <<'PY' &
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
+import sys
 
-echo "== key.asc carries Anthropic's key and a second key, which signs the index"
-build_repo "$S/both.asc" 99.0.0; pin "$REAL_FPR"
-run "second key's signature refused" refused "not signed by Anthropic's key"
+root, port = sys.argv[1:]
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=root, **kwargs)
+
+    def do_GET(self):
+        if self.path == '/dists/stable/InRelease' and (Path(root) / 'inrelease-500').exists():
+            self.send_error(500)
+        else:
+            super().do_GET()
+
+HTTPServer(('127.0.0.1', int(port)), Handler).serve_forever()
+PY
+SRV=$!
+for _ in $(seq 50); do curl -fs "$URL/" >/dev/null && break; sleep 0.1; done
 
 echo "== key.asc without Anthropic's key"
 build_repo "$S/attacker.asc" 99.0.0; pin "$REAL_FPR"
 run "missing pinned key refused" refused "fingerprint mismatch"
 
-echo "== the mock is a valid repo when its own key is pinned"
-build_repo "$S/attacker.asc" 99.0.0; pin "$ATK_FPR"
-keep=$(mktemp -d -p "$S")
-run "clean repo installs" installed "installed Claude Desktop 99.0.0" "$keep"
+for format in inline detached; do
+  echo "== $format signature"
+  build_repo "$S/both.asc" 99.0.0 "" "$format"; pin "$REAL_FPR"
+  run "second key's signature refused" refused "not signed by Anthropic's key"
 
-echo "== an older, validly signed index does not roll back"
-build_repo "$S/attacker.asc" 98.0.0
-run "downgrade refused" refused "older than the installed 99.0.0" "$keep"
+  build_repo "$S/attacker.asc" 99.0.0 "" "$format"; pin "$ATK_FPR"
+  if [ "$format" = inline ]; then rm "$S/www/dists/stable/Release.gpg"; fi
+  keep=$(mktemp -d -p "$S")
+  run "clean repo installs" installed "installed Claude Desktop 99.0.0" "$keep"
 
-echo "== each tampered step is refused"
-for t in badsig expired novaliduntil packages deb path; do
-  case $t in
-    badsig) want="signature check failed" ;;
-    expired) want="index expired" ;;
-    novaliduntil) want="no readable Valid-Until" ;;
-    packages) want="Packages index checksum mismatch" ;;
-    deb) want="package checksum mismatch" ;;
-    path) want="unexpected package path" ;;
-  esac
-  build_repo "$S/attacker.asc" 99.0.0 "$t"
-  run "tampered $t" refused "$want"
+  build_repo "$S/attacker.asc" 98.0.0 "" "$format"
+  run "downgrade refused" refused "older than the installed 99.0.0" "$keep"
+
+  for t in badsig expired novaliduntil packages deb path; do
+    case $t in
+      badsig) want="signature check failed" ;;
+      expired) want="index expired" ;;
+      novaliduntil) want="no readable Valid-Until" ;;
+      packages) want="Packages index checksum mismatch" ;;
+      deb) want="package checksum mismatch" ;;
+      path) want="unexpected package path" ;;
+    esac
+    build_repo "$S/attacker.asc" 99.0.0 "$t" "$format"
+    run "tampered $t" refused "$want"
+  done
 done
+
+echo "== fallback only on HTTP 404 and only with both files"
+build_repo "$S/attacker.asc" 99.0.0 "" detached
+touch "$S/www/inrelease-500"
+run "HTTP 500 does not fall back" refused "could not download InRelease (HTTP 500, curl exit 22)"
+rm "$S/www/inrelease-500" "$S/www/dists/stable/Release.gpg"
+run "missing Release.gpg refused" refused "could not download Release\.gpg"
+build_repo "$S/attacker.asc" 99.0.0 "" detached
+rm "$S/www/dists/stable/Release"
+run "missing Release refused" refused 'could not download Release$'
 
 echo "== self-update takes only a release that matches its SHA256SUMS"
 # self_update <what> <updated|refused> <text> <sums line tamper: ok|wrong|missing>
