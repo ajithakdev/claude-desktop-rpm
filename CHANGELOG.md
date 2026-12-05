@@ -4,6 +4,8 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
 ### Added
 - openSUSE Tumbleweed ([#17](https://github.com/ajithakdev/claude-desktop-rpm/issues/17)): the script uses zypper and openSUSE's package names, and `cowork` links openSUSE's firmware into `/usr/share/OVMF`, where the app looks for it. Leap takes the same path but is untested beyond a Leap 16.0 container. Fedora is unchanged.
 
@@ -16,6 +18,7 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 ### Changed
 - docs/REVIEW.md: how PRs are reviewed, adapted from FlatPark's review runbook. Outside PRs get a check table with evidence, hard fails and a "not covered" list, then the Pre-merge checklist.
 - README: the stats and release cards redraw four times a day instead of once, so they trail the Downloads badge by hours, not a day. The caption says why the badge reads higher (it also counts `SHA256SUMS` downloads).
+- README: the Credits name the people who reported, fixed and tested the InRelease 404 ([#35](https://github.com/ajithakdev/claude-desktop-rpm/issues/35)).
 - README: shorter Install, Root and Profiles text, the install command no longer runs off the edge, the badges fit on one row, and Fedora 45 is listed as tested.
 
 ## [1.3.1] - 2026-11-19
@@ -118,7 +121,8 @@ Security release (#7). To upgrade from 1.1.0, download the new script and run `.
 ### Changed
 - Renamed from claude-desktop-fedora. The script is now `claude-desktop-rpm.sh`.
 
-[Unreleased]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.1.3...v1.2.0

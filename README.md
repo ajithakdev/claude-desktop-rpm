@@ -44,7 +44,7 @@ Run it as your normal user; it refuses to run as root. Open **Claude** from the 
 
 Two optional steps ask for sudo once each. `claude-desktop-rpm cowork` sets up the Cowork tab; log out and back in after it. `claude-desktop-rpm links` keeps sign-in working when your browser is Chromium, Chrome, Brave or Edge. If something looks off, run `claude-desktop-rpm doctor`; every warning comes with its fix.
 
-Tested on Fedora 44 and 45 Workstation (GNOME, x86_64), and from install to uninstall in fresh Fedora 44 and 45 containers. Reported working on KDE Plasma and Fedora Atomic ([#2](https://github.com/ajithakdev/claude-desktop-rpm/issues/2)) and on Cinnamon, where the menu entry and tray icon still need work ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)). Tested on openSUSE Tumbleweed (KDE Plasma, x86_64) in a VM, Cowork included ([#17](https://github.com/ajithakdev/claude-desktop-rpm/issues/17), [#31](https://github.com/ajithakdev/claude-desktop-rpm/pull/31)); Leap is untested (only its package names were checked, in a Leap 16.0 container). On aarch64 the script fetches Anthropic's arm64 package; test reports are welcome.
+Tested on Fedora 44 and 45 Workstation (GNOME, x86_64), and from install to uninstall in fresh Fedora 44 and 45 containers. Reported working on KDE Plasma and Fedora Atomic ([#2](https://github.com/ajithakdev/claude-desktop-rpm/issues/2)) and on Cinnamon, where the menu entry and tray icon still need work ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)). Tested on openSUSE Tumbleweed (KDE Plasma, x86_64) in a VM, Cowork included ([#17](https://github.com/ajithakdev/claude-desktop-rpm/issues/17), [#31](https://github.com/ajithakdev/claude-desktop-rpm/pull/31)); Leap 16.0 is tested only in a container (install, `update` and uninstall, no desktop). On aarch64 the script fetches Anthropic's arm64 package; test reports are welcome.
 
 <details>
 <summary><b>Screenshot</b> (Fedora 44 GNOME, dark mode)</summary>
@@ -184,13 +184,19 @@ These people found bugs, tested on other desktops or reviewed the project, and i
     <td align="center" valign="top" width="150"><a href="https://github.com/edouard-lopez"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-edouard-lopez.svg" width="72" height="72" alt="Édouard Lopez" /></a><br /><a href="https://github.com/edouard-lopez"><sub><b>Édouard Lopez</b></sub></a><br /><sub>Cinnamon test <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/15">#15</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/whud"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-whud.svg" width="72" height="72" alt="whud" /></a><br /><a href="https://github.com/whud"><sub><b>whud</b></sub></a><br /><sub>openSUSE support <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/31">#31</a></sub></td>
   </tr>
+  <tr>
+    <td align="center" valign="top" width="150"><a href="https://github.com/ch3rrix"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-ch3rrix.svg" width="72" height="72" alt="ch3rrix" /></a><br /><a href="https://github.com/ch3rrix"><sub><b>ch3rrix</b></sub></a><br /><sub>Fedora 45 test <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/36">#36</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/michaaels"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-michaaels.svg" width="72" height="72" alt="Michael" /></a><br /><a href="https://github.com/michaaels"><sub><b>Michael</b></sub></a><br /><sub>Update test <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/36">#36</a></sub></td>
+  </tr>
 </table>
 
-**Bug reports and security**
+**Bug reports, fixes and security**
 
 <table>
   <tr>
     <td align="center" valign="top" width="150"><a href="https://discussion.fedoraproject.org/u/thephatlee"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-thephatlee.svg" width="72" height="72" alt="Marko Jokinen" /></a><br /><a href="https://discussion.fedoraproject.org/u/thephatlee"><sub><b>Marko Jokinen</b></sub></a><br /><sub>Signature check <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/7">#7</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/martinmilani"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-martinmilani.svg" width="72" height="72" alt="Martin Milani" /></a><br /><a href="https://github.com/martinmilani"><sub><b>Martin Milani</b></sub></a><br /><sub>InRelease 404 report <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/35">#35</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/suiahae"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-suiahae.svg" width="72" height="72" alt="suiahae" /></a><br /><a href="https://github.com/suiahae"><sub><b>suiahae</b></sub></a><br /><sub>Release.gpg fix <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/36">#36</a></sub></td>
   </tr>
 </table>
 
@@ -203,6 +209,8 @@ These people found bugs, tested on other desktops or reviewed the project, and i
     <td align="center" valign="top" width="150"><a href="https://discussion.fedoraproject.org/u/jflory7"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-jflory7.svg" width="72" height="72" alt="Justin Wheeler" /></a><br /><a href="https://discussion.fedoraproject.org/u/jflory7"><sub><b>Justin Wheeler</b></sub></a><br /><sub>Magazine review <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/8">#8</a> <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/9">#9</a></sub></td>
   </tr>
 </table>
+
+For [#35](https://github.com/ajithakdev/claude-desktop-rpm/issues/35), thanks also to [suwardhana](https://github.com/suwardhana) for reviewing the fix, [agusprayogi02](https://github.com/agusprayogi02) for a second fix in [#37](https://github.com/ajithakdev/claude-desktop-rpm/pull/37), and [eslam793](https://github.com/eslam793), [starquake](https://github.com/starquake), [zwakrim1190](https://github.com/zwakrim1190), [danmilon](https://github.com/danmilon), [qiou](https://github.com/qiou), [tanguy-c](https://github.com/tanguy-c) and [INeDiA](https://github.com/INeDiA) for confirming the bug and the fix.
 
 Thanks also to the free services this project runs on: [GitHub](https://github.com) for hosting, CI and releases, [Shields.io](https://shields.io) for the badges, and [Fedora Discussion](https://discussion.fedoraproject.org) for the place to ask.
 
