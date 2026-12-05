@@ -37,7 +37,7 @@ chmod +x claude-desktop-rpm.sh && ./claude-desktop-rpm.sh install
 On openSUSE Tumbleweed, use this in place of the `dnf` line:
 
 ```bash
-sudo zypper install curl gpg2 binutils tar
+sudo zypper install curl gpg2 gawk binutils tar
 ```
 
 Run it as your normal user; it refuses to run as root. Open **Claude** from the app menu and sign in. The script copies itself to `~/.local/bin/claude-desktop-rpm`, so every later command works from any folder.
