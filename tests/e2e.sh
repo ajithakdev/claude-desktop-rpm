@@ -118,17 +118,21 @@ check "remove of a missing profile fails" bash -c "! '$SCRIPT' profile remove no
 # shellcheck disable=SC2016 # the stub expands $* when it runs
 printf '#!/bin/sh\necho "args=$*"\n' > "$P/lib/claude-desktop/claude-desktop"
 dir=$XDG_CONFIG_HOME/Claude-work
-check "launcher gives the profile its own data folder" test "$("$P/bin/claude-desktop" --profile work)" = "args=--user-data-dir=$dir"
+store=--password-store=gnome-libsecret # the launcher adds it on every desktop but KDE
+check "launcher gives the profile its own data folder" test "$("$P/bin/claude-desktop" --profile work)" = "args=--user-data-dir=$dir $store"
 check "launcher rejects a bad profile name" bash -c "! '$P/bin/claude-desktop' --profile ../x 2>/dev/null"
-check "GNOME skips the Quick Entry shortcut prompt" test "$(XDG_CURRENT_DESKTOP=ubuntu:GNOME "$P/bin/claude-desktop" x)" = "args=--disable-features=GlobalShortcutsPortal x"
-check "other desktops keep it" test "$(XDG_CURRENT_DESKTOP=KDE "$P/bin/claude-desktop" x)" = "args=x"
-check "link goes to default while the profile is closed" test "$("$P/bin/claude-desktop" claude://x)" = "args=claude://x"
+check "GNOME skips the Quick Entry shortcut prompt" test "$(XDG_CURRENT_DESKTOP=ubuntu:GNOME "$P/bin/claude-desktop" x)" = "args=$store --disable-features=GlobalShortcutsPortal x"
+check "KDE keeps both to the app" test "$(XDG_CURRENT_DESKTOP=KDE "$P/bin/claude-desktop" x)" = "args=x"
+check "sway uses the Secret Service" test "$(XDG_CURRENT_DESKTOP=sway "$P/bin/claude-desktop" x)" = "args=$store x"
+check "no desktop set uses the Secret Service" test "$(env -u XDG_CURRENT_DESKTOP "$P/bin/claude-desktop" x)" = "args=$store x"
+check "a --password-store you pass is kept alone" test "$(XDG_CURRENT_DESKTOP=sway "$P/bin/claude-desktop" --password-store=basic x)" = "args=--password-store=basic x"
+check "link goes to default while the profile is closed" test "$("$P/bin/claude-desktop" claude://x)" = "args=$store claude://x"
 bash -c "exec -a '$fake/app --user-data-dir=$dir' sleep 120" & running=$!
 for _ in $(seq 50); do pgrep -f -- "Claude-work 120" >/dev/null && break; sleep 0.1; done
-check "link goes to the open profile" test "$("$P/bin/claude-desktop" claude://x)" = "args=--user-data-dir=$dir claude://x"
+check "link goes to the open profile" test "$("$P/bin/claude-desktop" claude://x)" = "args=--user-data-dir=$dir $store claude://x"
 check "remove refuses while the profile is open" bash -c "! '$SCRIPT' profile remove work 2>/dev/null"
 "$P/bin/claude-desktop" >/dev/null
-check "plain launch makes links go to default again" test "$("$P/bin/claude-desktop" claude://x)" = "args=claude://x"
+check "plain launch makes links go to default again" test "$("$P/bin/claude-desktop" claude://x)" = "args=$store claude://x"
 kill "$running"; wait "$running" 2>/dev/null || true; running=
 "$SCRIPT" profile remove work >/dev/null
 check "profile removed" test ! -e "$e"
