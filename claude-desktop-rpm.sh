@@ -198,6 +198,14 @@ export PATH="$SHIM_DIR:\$PATH"
 # shows an "Add Keyboard Shortcuts" prompt that comes back for each profile. The shortcut never
 # fires on GNOME Wayland (anthropics/claude-code#89160), so skip the request there.
 case "\${XDG_CURRENT_DESKTOP:-}" in *GNOME*) set -- --disable-features=GlobalShortcutsPortal "\$@" ;; esac
+# On desktops it doesn't recognize (sway, Hyprland, niri, ...), the app turns on the GNOME keyring
+# by itself but then won't trust it, so the sign-in doesn't persist. Passing the switch ourselves
+# is what the app's own notice asks for. KDE picks KWallet itself, and the app also takes
+# KDE_FULL_SESSION for KDE when XDG_CURRENT_DESKTOP is empty.
+case "\${XDG_CURRENT_DESKTOP:-\${KDE_FULL_SESSION:+KDE}}" in
+  *KDE*) ;;
+  *) case " \$* " in *" --password-store="*) ;; *) set -- --password-store=gnome-libsecret "\$@" ;; esac ;;
+esac
 [ -n "\$profile" ] && set -- --user-data-dir="$CONFIG_HOME/Claude-\$profile" "\$@"
 exec "$APP_DIR/claude-desktop" "\$@"
 LAUNCHER
