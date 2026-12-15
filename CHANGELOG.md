@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- On sway, Hyprland and other desktops Electron doesn't recognize, Claude warned "With no system keyring" and kept sign-in unencrypted although a keyring ran. The launcher now passes `--password-store=gnome-libsecret` everywhere but KDE.
+
 ## [1.4.0] - 2026-12-05
 
 ### Added
