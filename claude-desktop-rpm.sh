@@ -94,8 +94,10 @@ fetch_release() {
   local work=$1 base=$REPO/dists/stable http rc=0
   http=$(curl "${CURL_OPTS[@]}" -fsLo "$work/InRelease" -w '%{http_code}' "$base/InRelease") || rc=$?
   case "$rc:$http" in
-    0:200) verify_inrelease "$work/InRelease" "$work/Release" ;;
-    22:404) # Only a missing InRelease allows the detached signature, not a failed verification.
+    # A BAD InRelease falls through to Release.gpg, which must pass every check on its own.
+    0:200) (verify_inrelease "$work/InRelease" "$work/Release") 2>/dev/null && return
+      echo "warning: InRelease signature check failed; trying Release.gpg" >&2 ;&
+    22:404)
       curl "${CURL_OPTS[@]}" -fsSLo "$work/Release" "$base/Release" || die "could not download Release"
       curl "${CURL_OPTS[@]}" -fsSLo "$work/Release.gpg" "$base/Release.gpg" || die "could not download Release.gpg"
       verify_detached_release "$work/Release.gpg" "$work/Release" ;;

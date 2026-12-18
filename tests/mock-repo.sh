@@ -49,11 +49,10 @@ build_repo() {
   gpg -q --batch -u "$ATK_FPR" --detach-sign -o "$meta/Release.gpg" "$meta/Release" 2>/dev/null
   if [ "$format" = inline ]; then
     gpg -q --batch -u "$ATK_FPR" --clearsign -o "$meta/InRelease" "$meta/Release" 2>/dev/null
-    # Leave the detached signature valid to catch fallback after failed inline verification.
-    [ "$tamper" != badsig ] || sed -i 's/^Origin: Mock/Origin: Mocc/' "$meta/InRelease"
-  elif [ "$tamper" = badsig ]; then
-    sed -i 's/^Origin: Mock/Origin: Mocc/' "$meta/Release"
+    # badinline breaks only InRelease, so the script must fall back to the still valid Release.gpg.
+    case $tamper in badsig|badinline) sed -i 's/^Origin: Mock/Origin: Mocc/' "$meta/InRelease" ;; esac
   fi
+  [ "$tamper" != badsig ] || sed -i 's/^Origin: Mock/Origin: Mocc/' "$meta/Release"
   cp "$keyfile" "$m/key.asc"
 }
 
@@ -131,6 +130,10 @@ for format in inline detached; do
     run "tampered $t" refused "$want"
   done
 done
+
+echo "== a BAD InRelease falls back to Release.gpg"
+build_repo "$S/attacker.asc" 99.0.0 badinline; pin "$ATK_FPR"
+run "bad InRelease, good Release.gpg installs" installed "trying Release.gpg"
 
 echo "== fallback only on HTTP 404 and only with both files"
 build_repo "$S/attacker.asc" 99.0.0 "" detached

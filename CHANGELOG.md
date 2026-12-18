@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- `install` and `update` no longer stop with "InRelease signature check failed" when Anthropic publishes a BAD `InRelease` next to a good `Release.gpg`. The script falls back to `Release` with `Release.gpg`, under the same checks.
+
 ## [1.4.0] - 2026-12-05
 
 ### Added
