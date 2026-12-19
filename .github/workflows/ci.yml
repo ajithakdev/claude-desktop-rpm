@@ -27,8 +27,8 @@ jobs:
         with:
           persist-credentials: false
       # shellcheck, curl, gpg, ar, tar and python3 ship on the ubuntu runner image.
-      - run: bash -n claude-desktop-rpm.sh tests/*.sh
-      - run: shellcheck claude-desktop-rpm.sh tests/*.sh
+      - run: bash -n claude-desktop-rpm.sh tests/*.sh .github/scripts/*.sh
+      - run: shellcheck -x claude-desktop-rpm.sh tests/*.sh .github/scripts/*.sh
       - name: Attack tests against a fake repository (offline)
         run: tests/mock-repo.sh
       - name: End-to-end install from Anthropic into a temp prefix

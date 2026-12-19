@@ -1,0 +1,65 @@
+name: Canary
+
+# Every 3 hours, run the script's own repository checks against Anthropic's live repo.
+# On a new or changed failure: urgent ntfy push plus a `canary` issue. On recovery: close it.
+on:
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: canary
+  cancel-in-progress: false # never cut off an alert halfway
+
+jobs:
+  canary:
+    if: github.repository == 'ajithakdev/claude-desktop-rpm'
+    runs-on: ubuntu-26.04 # pinned: bump by PR, so a new image cannot break main unseen
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Anthropic's repository with the real script
+        id: check
+        run: .github/scripts/canary.sh report.txt
+      - name: Alert (ntfy and issue) when the failure is new or changed
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          report=$(cat report.txt)
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --label canary --state open --json number -q '.[0].number // empty')
+          if [ -n "$n" ]; then
+            last=$(gh issue view "$n" -R "$GITHUB_REPOSITORY" --json body,comments -q '(.comments | last | .body) // .body')
+            if [[ $last == *"$report"* ]]; then echo "same failure as issue #$n, already alerted"; exit 0; fi
+          fi
+          # shellcheck disable=SC2016 # the backticks are a literal Markdown fence
+          body=$(printf '%s\n\n```\n%s\n```\n\nRun: %s\n' "The canary found that an install from Anthropic's repository would fail." "$report" "$RUN_URL")
+          if [ -n "$n" ]; then
+            gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --label canary --assignee ajithakdev \
+              --title "Canary: Anthropic's repository breaks the install" --body "$body"
+          fi
+          curl -fsS --retry 3 -o /dev/null -H 'Title: claude-desktop-rpm: install is broken' \
+            -H 'Priority: high' -H 'Tags: rotating_light' -H "Click: $RUN_URL" \
+            --data-binary "$(head -n1 report.txt)" "https://ntfy.sh/$NTFY_TOPIC"
+      - name: Close the canary issue on recovery
+        if: success()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --label canary --state open --json number -q '.[].number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Canary passes again: $(head -n1 report.txt) ($RUN_URL)"
+            curl -fsS --retry 3 -o /dev/null -H 'Title: claude-desktop-rpm: install works again' \
+              -H 'Tags: white_check_mark' -H "Click: $RUN_URL" \
+              --data-binary "$(head -n1 report.txt)" "https://ntfy.sh/$NTFY_TOPIC"
+          done
