@@ -170,6 +170,15 @@ check "doctor lists the GNOME search provider on GNOME" grep -q "search provider
 d=$(XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=COSMIC "$SCRIPT" doctor 2>&1)
 # The probe passes where a GlobalShortcuts portal answers; otherwise the COSMIC hint must show.
 check "doctor gives COSMIC its own Quick Entry hint" bash -c 'grep -q "ok    Quick Entry" <<< "$1" || grep -q "COSMIC.s portal" <<< "$1"' _ "$d"
+# A fake busctl prints $BUS as its name list, so the KWallet check runs without a real session bus.
+b=$P/.busctl; mkdir -p "$b"
+printf '#!/bin/sh\nprintf "%%s\\n" "$BUS"\n' > "$b/busctl"; chmod +x "$b/busctl"
+d=$(BUS="org.kde.kwalletd6 - - - (activatable) - -" PATH=$b:$PATH XDG_CURRENT_DESKTOP=KDE "$SCRIPT" doctor 2>&1)
+check "doctor on KDE: KWallet activatable is ok" grep -q "ok    KDE Wallet" <<< "$d"
+d=$(BUS="org.freedesktop.secrets 1318 gnome-keyring-d" PATH=$b:$PATH XDG_CURRENT_DESKTOP=KDE "$SCRIPT" doctor 2>&1)
+check "doctor on KDE without KWallet warns and offers --password-store=basic" bash -c 'grep -q "warn  no KDE Wallet" <<< "$1" && grep -q -- "--password-store=basic" <<< "$1"' _ "$d"
+d=$(BUS="" PATH=$b:$PATH XDG_CURRENT_DESKTOP=GNOME "$SCRIPT" doctor 2>&1)
+check "doctor off KDE keeps the Secret Service check" bash -c 'grep -q "keyring (sign-in is saved)\|no keyring" <<< "$1" && ! grep -q "KDE Wallet" <<< "$1"' _ "$d"
 
 echo "== distro: Tumbleweed and Leap get zypper, everything else stays on dnf"
 o=$P/.os; mkdir -p "$o"
