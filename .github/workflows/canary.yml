@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '41 */3 * * *'
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Only send a test push to the ntfy app (no check, no issue)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,11 +29,21 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - name: Send a test push
+        if: inputs.test_alert
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -fsS --retry 3 -o /dev/null -H 'Title: claude-desktop-rpm: canary test' \
+            -H 'Tags: test_tube' -H "Click: $RUN_URL" \
+            --data-binary "Test alert from the canary workflow. Real alerts look like this." "https://ntfy.sh/$NTFY_TOPIC"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !inputs.test_alert }}
         with:
           persist-credentials: false
       - name: Check Anthropic's repository with the real script
         id: check
+        if: ${{ !inputs.test_alert }}
         run: .github/scripts/canary.sh report.txt
       - name: Alert (ntfy and issue) when the failure is new or changed
         if: failure() && steps.check.outcome == 'failure'
@@ -53,7 +68,7 @@ jobs:
             -H 'Priority: high' -H 'Tags: rotating_light' -H "Click: $RUN_URL" \
             --data-binary "$(head -n1 report.txt)" "https://ntfy.sh/$NTFY_TOPIC"
       - name: Close the canary issue on recovery
-        if: success()
+        if: success() && !inputs.test_alert
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
