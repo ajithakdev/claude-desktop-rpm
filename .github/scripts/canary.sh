@@ -25,16 +25,19 @@ unset GNUPGHOME
 passed=
 for try in 1 2 3; do
   rm -rf "$dir/real"; mkdir "$dir/real"
-  line=$( (latest_package "$dir/real") 2>&1 ) && passed=1 && break
+  line=$( (latest_package "$dir/real") 2>"$dir/err" ) && passed=1 && break
   [ "$try" = 3 ] || sleep 60
 done
 if [ -z "$passed" ] || [ -z "$(cut -f2 <<< "$line")" ]; then
-  result="FAIL: install check: $(tail -n1 <<< "${line:-no output}")"
+  result="FAIL: install check: $(tail -n1 "$dir/err" 2>/dev/null || echo no output)"
 else
   IFS=$'\t' read -r version file _ <<< "$line"
   deb=$(curl -sSI --retry 3 -o /dev/null -w '%{http_code}' "$REPO/$file" 2>/dev/null)
   if [ "$deb" = 200 ]; then result="ok: claude-desktop $version passes every check"
   else result="FAIL: newest package $file answers HTTP $deb"; fi
 fi
+# A fallback warning (for example a BAD InRelease) still installs, but is worth seeing in the report.
+if grep -q '^warning:' "$dir/err" 2>/dev/null; then raw="$raw
+$(grep '^warning:' "$dir/err")"; fi
 printf '%s\n%s\n' "$result" "$raw" | tee "$out"
 [ "${result%%:*}" = ok ]
