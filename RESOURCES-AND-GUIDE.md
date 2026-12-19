@@ -74,6 +74,7 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | Fedora rules | `tests/guidelines.sh` (packaging, licensing and Magazine writing rules, offline) |
 | Sandbox test | `tests/sandbox.sh` (fresh Fedora 44 container: install, uninstall, cowork; needs podman) |
 | Manual checklist | [docs/TESTING.md](docs/TESTING.md) |
+| Upstream canary | `.github/workflows/canary.yml` runs the script's own repository checks against Anthropic's live repo every 3 hours. A new or changed failure sends a high-priority ntfy push (topic in the `NTFY_TOPIC` secret) and opens or comments on an issue labelled `canary`; the next passing run closes it. Run it now: `gh workflow run canary.yml`, or Actions > Canary > Run workflow. Locally: `.github/scripts/canary.sh /tmp/report.txt` |
 | Review a PR | [docs/REVIEW.md](docs/REVIEW.md): check table with evidence for outside PRs, then the Pre-merge checklist comment |
 | Release | Tick docs/TESTING.md. Move Unreleased in CHANGELOG.md to `## [X.Y.Z] - date`, commit `chore: release vX.Y.Z` on main, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow reruns every check, then publishes the release with the script, `SHA256SUMS` and that CHANGELOG section as notes |
 | Versions | Patch for fixes (security fixes ship the same day), minor for new commands or features |

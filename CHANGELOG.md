@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- A canary workflow runs the script's repository checks against Anthropic's repo every 3 hours and alerts the maintainer through ntfy and a `canary` issue when an install would fail, so upstream changes like [#35](https://github.com/ajithakdev/claude-desktop-rpm/issues/35) are caught before users report them ([#39](https://github.com/ajithakdev/claude-desktop-rpm/issues/39)).
+
 ## [1.4.1] - 2026-12-19
 
 ### Fixed
