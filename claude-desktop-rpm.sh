@@ -41,8 +41,8 @@ distro() {
   case "$id" in opensuse-tumbleweed|opensuse-leap) echo suse ;; *) echo fedora ;; esac
 }
 DISTRO=$(distro)
-PKG=dnf; GPG_PKG=gnupg2; OVMF_PKG=edk2-ovmf
-if [ "$DISTRO" = suse ]; then PKG=zypper; GPG_PKG=gpg2; OVMF_PKG=qemu-ovmf-x86_64; fi
+PKG=dnf; GPG_PKG=gnupg2; OVMF_PKG=edk2-ovmf; KWALLET_PKG=kf6-kwallet
+if [ "$DISTRO" = suse ]; then PKG=zypper; GPG_PKG=gpg2; OVMF_PKG=qemu-ovmf-x86_64; KWALLET_PKG=kwalletd6; fi
 # openSUSE's qemu-ovmf-x86_64 ships the plain 4 MB firmware (no enrolled keys, no SMM) here.
 SUSE_OVMF_CODE=/usr/share/qemu/ovmf-x86_64-4m-code.bin
 SUSE_OVMF_VARS=/usr/share/qemu/ovmf-x86_64-4m-vars.bin
@@ -397,6 +397,8 @@ tray_hint() {
 our_launcher()      { grep -q claude-desktop-rpm "$BIN_DIR/claude-desktop"; }
 timer_on()          { systemctl --user is-active -q "$UNIT.timer"; }
 keyring_running()   { busctl --user status org.freedesktop.secrets; }
+# Running or D-Bus activatable both count; "list" shows activatable names without starting them.
+kwallet_reachable() { [[ $(busctl --user list --no-legend) == *org.kde.kwalletd[56][[:space:]]* ]]; }
 in_kvm_group()      { id -nG "$USER" | grep -qw kvm; }
 has_virtiofsd()     { [ -x /usr/libexec/virtiofsd ] || command -v virtiofsd; }
 # Releases up to 1.1.2 replaced edk2-ovmf's relative link with this absolute one.
@@ -455,8 +457,14 @@ cmd_doctor() {
     probe "tray icon (AppIndicator extension on)" "tray icon hidden: GNOME needs the AppIndicator extension" \
       "$(tray_fix)" tray_on_gnome
   fi
-  probe "keyring (sign-in is saved)" "no keyring: you will sign in on every launch" \
-    "sudo $PKG install gnome-keyring (or use KDE Wallet on Plasma), then unlock it" keyring_running
+  # On KDE the app waits on KWallet over D-Bus, so without it the window stays black (#47).
+  if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
+    probe "KDE Wallet (sign-in is saved)" "no KDE Wallet on the session bus: Claude can open to a black window" \
+      "sudo $PKG install $KWALLET_PKG, then log out and in; or start Claude with claude-desktop --password-store=basic (sign-in is then stored unencrypted)" kwallet_reachable
+  else
+    probe "keyring (sign-in is saved)" "no keyring: you will sign in on every launch" \
+      "sudo $PKG install gnome-keyring (or use KDE Wallet on Plasma), then unlock it" keyring_running
+  fi
   if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
     probe "Quick Entry hotkey (GlobalShortcuts portal)" "Quick Entry hotkey needs the GlobalShortcuts portal on Wayland" \
       "$(shortcuts_fix)" has_shortcuts_portal
