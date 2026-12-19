@@ -128,11 +128,28 @@ for format in inline detached; do
       path) want="unexpected package path" ;;
     esac
     build_repo "$S/attacker.asc" 99.0.0 "$t" "$format"
+    # A bad InRelease next to a good Release.gpg installs; see the section below.
+    if [ "$format$t" = inlinebadsig ]; then rm "$S/www/dists/stable/Release.gpg"; fi
     run "tampered $t" refused "$want"
   done
 done
 
-echo "== fallback only on HTTP 404 and only with both files"
+echo "== a bad InRelease falls back to Release.gpg, which must verify on its own"
+build_repo "$S/attacker.asc" 99.0.0 badsig; pin "$ATK_FPR"
+run "bad InRelease, good Release.gpg installs" installed "InRelease signature check failed; trying Release.gpg"
+build_repo "$S/attacker.asc" 99.0.0 badsig
+sed -i 's/^Origin: Mock/Origin: Mocc/' "$S/www/dists/stable/Release"
+run "bad InRelease and bad Release.gpg refused" refused "InRelease signature check failed; Release.gpg: Release.gpg signature check failed"
+build_repo "$S/both.asc" 99.0.0 badsig; pin "$REAL_FPR"
+run "bad InRelease, Release.gpg from a second key refused" refused "InRelease signature check failed; Release.gpg: Release is not signed"
+build_repo "$S/attacker.asc" 99.0.0 expired; pin "$ATK_FPR"
+sed -i 's/^Origin: Mock/Origin: Mocc/' "$S/www/dists/stable/InRelease"
+run "bad InRelease, expired Release.gpg refused" refused "index expired"
+build_repo "$S/attacker.asc" 99.0.0 packages; pin "$ATK_FPR"
+sed -i 's/^Origin: Mock/Origin: Mocc/' "$S/www/dists/stable/InRelease"
+run "bad InRelease, good Release.gpg, tampered Packages refused" refused "Packages index checksum mismatch"
+
+echo "== no fallback on other HTTP errors, and only with both files"
 build_repo "$S/attacker.asc" 99.0.0 "" detached
 touch "$S/www/inrelease-500"
 run "HTTP 500 does not fall back" refused "could not download InRelease (HTTP 500, curl exit 22)"
