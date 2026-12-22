@@ -79,6 +79,36 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | Release | Tick docs/TESTING.md. Move Unreleased in CHANGELOG.md to `## [X.Y.Z] - date`, commit `chore: release vX.Y.Z` on main, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow reruns every check, then publishes the release with the script, `SHA256SUMS` and that CHANGELOG section as notes |
 | Versions | Patch for fixes (security fixes ship the same day), minor for new commands or features |
 
+## Behind a proxy or a strict firewall
+
+The script makes HTTPS connections (port 443) to these hosts:
+
+| Host | Used by |
+| --- | --- |
+| `downloads.claude.ai` | `install`, `update` and the daily timer: signing key, repository index and the package |
+| `github.com` | `self-update`, and downloading the script the first time |
+| `release-assets.githubusercontent.com` | The same two: GitHub redirects release downloads here, so allowing only `github.com` is not enough |
+
+The app itself needs more hosts than these, and `cowork` installs packages from your distribution's repositories with `dnf` or `zypper`, which have their own proxy settings.
+
+**Commands you run yourself.** Every download uses curl, which honors the lowercase `https_proxy` variable. Replace the address with your proxy's:
+
+```bash
+export https_proxy=http://proxy.example.com:3128
+claude-desktop-rpm update
+```
+
+**The daily timer.** It runs as a systemd user service, so it doesn't see variables you export in a terminal. Give the service its own copy with `systemctl --user edit claude-desktop-rpm-update.service`, add these lines and save:
+
+```ini
+[Service]
+Environment=https_proxy=http://proxy.example.com:3128
+```
+
+Then test it with `systemctl --user start claude-desktop-rpm-update.service` and read the log with `journalctl --user -u claude-desktop-rpm-update`.
+
+**When the computer is offline.** The check fails, nothing changes on disk and the log says "could not download signing key". The timer tries again at its next daily run, not as soon as the network is back. `Persistent=true` only makes up for a run that was missed because the computer was off or you were logged out. To check sooner, run `claude-desktop-rpm update`.
+
 ## Files it writes
 
 | Path | What |
