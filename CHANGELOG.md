@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- The guide says to log out or reboot once if Claude is missing from the menu or tray on Cinnamon right after installing ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)).
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
