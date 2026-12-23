@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Changed
+- While Anthropic's `InRelease` file has a broken signature, `install` and `update` now say that `Release.gpg` was checked instead and is valid. The old line, "warning: InRelease signature check failed; trying Release.gpg", read like a failure although the update was verified ([#57](https://github.com/ajithakdev/claude-desktop-rpm/pull/57)).
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
@@ -15,9 +18,6 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 ### Fixed
 - On sway, Hyprland and other desktops Electron doesn't recognize, Claude warned "With no system keyring" and signed you out on every restart although a keyring ran. The launcher now passes `--password-store=gnome-libsecret` everywhere but KDE. Where gnome-keyring is installed but locked or not yet created, Claude may now ask once to unlock or create the keyring ([#46](https://github.com/ajithakdev/claude-desktop-rpm/pull/46)).
 - openSUSE setup instructions and the missing-tools hint now include `gawk`, which provides `awk` on fresh Tumbleweed containers ([#41](https://github.com/ajithakdev/claude-desktop-rpm/issues/41)).
-
-### Changed
-- While Anthropic's `InRelease` file has a broken signature, `install` and `update` now say that `Release.gpg` was checked instead and is valid. The old line, "warning: InRelease signature check failed; trying Release.gpg", read like a failure although the update was verified.
 
 ## [1.4.1] - 2026-12-19
 
