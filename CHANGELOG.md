@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- `install` and `update` could stop with "Release.gpg signature check failed" when they ran while Anthropic was publishing, because `Release` and `Release.gpg` are uploaded one after the other. The script now fetches the pair up to 3 times, each time with the full signature check, and then says to try again in a few minutes ([#40](https://github.com/ajithakdev/claude-desktop-rpm/issues/40)).
+
 ## [1.5.0] - 2026-12-24
 
 ### Added
