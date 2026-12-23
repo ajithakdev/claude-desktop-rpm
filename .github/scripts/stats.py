@@ -38,6 +38,10 @@ CREDITS = {
     "michaaels": ("Michael", "https://github.com/michaaels.png?size=128"),
     "agusprayogi02": ("Agus Prayogi", "https://github.com/agusprayogi02.png?size=128"),
     "dmaglio": ("dmaglio", "https://github.com/dmaglio.png?size=128"),
+    "csp-andreasglashauser": ("Andreas Glashauser", "https://github.com/csp-andreasglashauser.png?size=128"),
+    "NginxL": ("NginxL", "https://github.com/NginxL.png?size=128"),
+    "jh-cmd-project": ("jh-cmd-project", "https://github.com/jh-cmd-project.png?size=128"),
+    "MchMichael": ("MchMichael", "https://github.com/MchMichael.png?size=128"),
 }
 FEDORA = "https://discussion.fedoraproject.org"
 ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "docs", "images", "icon-96.png")
