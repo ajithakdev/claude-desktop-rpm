@@ -118,17 +118,22 @@ check "remove of a missing profile fails" bash -c "! '$SCRIPT' profile remove no
 # shellcheck disable=SC2016 # the stub expands $* when it runs
 printf '#!/bin/sh\necho "args=$*"\n' > "$P/lib/claude-desktop/claude-desktop"
 dir=$XDG_CONFIG_HOME/Claude-work
-check "launcher gives the profile its own data folder" test "$("$P/bin/claude-desktop" --profile work)" = "args=--user-data-dir=$dir"
+store=--password-store=gnome-libsecret # the launcher adds it on every desktop but KDE
+check "launcher gives the profile its own data folder" test "$("$P/bin/claude-desktop" --profile work)" = "args=--user-data-dir=$dir $store"
 check "launcher rejects a bad profile name" bash -c "! '$P/bin/claude-desktop' --profile ../x 2>/dev/null"
-check "GNOME skips the Quick Entry shortcut prompt" test "$(XDG_CURRENT_DESKTOP=ubuntu:GNOME "$P/bin/claude-desktop" x)" = "args=--disable-features=GlobalShortcutsPortal x"
-check "other desktops keep it" test "$(XDG_CURRENT_DESKTOP=KDE "$P/bin/claude-desktop" x)" = "args=x"
-check "link goes to default while the profile is closed" test "$("$P/bin/claude-desktop" claude://x)" = "args=claude://x"
+check "GNOME skips the Quick Entry shortcut prompt" test "$(XDG_CURRENT_DESKTOP=ubuntu:GNOME "$P/bin/claude-desktop" x)" = "args=$store --disable-features=GlobalShortcutsPortal x"
+check "KDE keeps both to the app" test "$(XDG_CURRENT_DESKTOP=KDE "$P/bin/claude-desktop" x)" = "args=x"
+check "sway uses the Secret Service" test "$(XDG_CURRENT_DESKTOP=sway "$P/bin/claude-desktop" x)" = "args=$store x"
+check "no desktop set uses the Secret Service" test "$(env -u XDG_CURRENT_DESKTOP -u KDE_FULL_SESSION "$P/bin/claude-desktop" x)" = "args=$store x"
+check "KDE_FULL_SESSION alone counts as KDE" test "$(env -u XDG_CURRENT_DESKTOP KDE_FULL_SESSION=true "$P/bin/claude-desktop" x)" = "args=x"
+check "a --password-store you pass is kept alone" test "$(XDG_CURRENT_DESKTOP=sway "$P/bin/claude-desktop" --password-store=basic x)" = "args=--password-store=basic x"
+check "link goes to default while the profile is closed" test "$("$P/bin/claude-desktop" claude://x)" = "args=$store claude://x"
 bash -c "exec -a '$fake/app --user-data-dir=$dir' sleep 120" & running=$!
 for _ in $(seq 50); do pgrep -f -- "Claude-work 120" >/dev/null && break; sleep 0.1; done
-check "link goes to the open profile" test "$("$P/bin/claude-desktop" claude://x)" = "args=--user-data-dir=$dir claude://x"
+check "link goes to the open profile" test "$("$P/bin/claude-desktop" claude://x)" = "args=--user-data-dir=$dir $store claude://x"
 check "remove refuses while the profile is open" bash -c "! '$SCRIPT' profile remove work 2>/dev/null"
 "$P/bin/claude-desktop" >/dev/null
-check "plain launch makes links go to default again" test "$("$P/bin/claude-desktop" claude://x)" = "args=claude://x"
+check "plain launch makes links go to default again" test "$("$P/bin/claude-desktop" claude://x)" = "args=$store claude://x"
 kill "$running"; wait "$running" 2>/dev/null || true; running=
 "$SCRIPT" profile remove work >/dev/null
 check "profile removed" test ! -e "$e"
@@ -170,6 +175,17 @@ check "doctor lists the GNOME search provider on GNOME" grep -q "search provider
 d=$(XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=COSMIC "$SCRIPT" doctor 2>&1)
 # The probe passes where a GlobalShortcuts portal answers; otherwise the COSMIC hint must show.
 check "doctor gives COSMIC its own Quick Entry hint" bash -c 'grep -q "ok    Quick Entry" <<< "$1" || grep -q "COSMIC.s portal" <<< "$1"' _ "$d"
+# A fake busctl prints $BUS as its name list, so the KWallet check runs without a real session bus.
+b=$P/.busctl; mkdir -p "$b"
+printf '#!/bin/sh\nprintf "%%s\\n" "$BUS"\n' > "$b/busctl"; chmod +x "$b/busctl"
+d=$(BUS="org.kde.kwalletd6 - - - (activatable) - -" PATH=$b:$PATH XDG_CURRENT_DESKTOP=KDE "$SCRIPT" doctor 2>&1)
+check "doctor on KDE: KWallet activatable is ok" grep -q "ok    KDE Wallet" <<< "$d"
+d=$(BUS="org.freedesktop.secrets 1318 gnome-keyring-d" PATH=$b:$PATH XDG_CURRENT_DESKTOP=KDE "$SCRIPT" doctor 2>&1)
+check "doctor on KDE without KWallet warns and offers --password-store=basic" bash -c 'grep -q "warn  no KDE Wallet" <<< "$1" && grep -q -- "--password-store=basic" <<< "$1"' _ "$d"
+d=$(BUS="" PATH=$b:$PATH env -u XDG_CURRENT_DESKTOP KDE_FULL_SESSION=true "$SCRIPT" doctor 2>&1)
+check "doctor counts KDE_FULL_SESSION alone as KDE" grep -q "warn  no KDE Wallet" <<< "$d"
+d=$(BUS="" PATH=$b:$PATH XDG_CURRENT_DESKTOP=GNOME "$SCRIPT" doctor 2>&1)
+check "doctor off KDE keeps the Secret Service check" bash -c 'grep -q "keyring (sign-in is saved)\|no keyring" <<< "$1" && ! grep -q "KDE Wallet" <<< "$1"' _ "$d"
 
 echo "== distro: Tumbleweed and Leap get zypper, everything else stays on dnf"
 o=$P/.os; mkdir -p "$o"
@@ -183,8 +199,8 @@ check "Fedora: dnf, gnupg2, edk2-ovmf" test "$(distro_of "$o/fedora")" = "fedora
 check "no os-release: Fedora" test "$(distro_of "$o/missing")" = "fedora dnf gnupg2 edk2-ovmf"
 printf 'ID=fedora\nID=opensuse-leap\n' > "$o/two-ids"
 check "two ID lines: the first one counts" test "$(distro_of "$o/two-ids")" = "fedora dnf gnupg2 edk2-ovmf"
-check "the missing-tools hint names zypper on Tumbleweed" \
-  bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2"' _ "$o/tw" "$SCRIPT"
+check "the missing-tools hint names zypper and gawk on Tumbleweed" \
+  bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2 gawk"' _ "$o/tw" "$SCRIPT"
 
 echo "== cowork links only where nothing is, or relinks its own links"
 l=$o/links; mkdir -p "$l/dir"; : > "$l/fw"; : > "$l/other"; : > "$l/real"

@@ -37,7 +37,7 @@ chmod +x claude-desktop-rpm.sh && ./claude-desktop-rpm.sh install
 On openSUSE Tumbleweed, use this in place of the `dnf` line:
 
 ```bash
-sudo zypper install curl gpg2 binutils tar
+sudo zypper install curl gpg2 gawk binutils tar
 ```
 
 Run it as your normal user; it refuses to run as root. Open **Claude** from the app menu and sign in. The script copies itself to `~/.local/bin/claude-desktop-rpm`, so every later command works from any folder.
@@ -199,6 +199,12 @@ These people found bugs, tested on other desktops or reviewed the project, and i
     <td align="center" valign="top" width="150"><a href="https://github.com/suiahae"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-suiahae.svg" width="72" height="72" alt="suiahae" /></a><br /><a href="https://github.com/suiahae"><sub><b>suiahae</b></sub></a><br /><sub>Release.gpg fix <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/36">#36</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/dmaglio"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-dmaglio.svg" width="72" height="72" alt="dmaglio" /></a><br /><a href="https://github.com/dmaglio"><sub><b>dmaglio</b></sub></a><br /><sub>BAD InRelease report <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/49">#49</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/agusprayogi02"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-agusprayogi02.svg" width="72" height="72" alt="Agus Prayogi" /></a><br /><a href="https://github.com/agusprayogi02"><sub><b>Agus Prayogi</b></sub></a><br /><sub>BAD InRelease fix <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/48">#48</a></sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="150"><a href="https://github.com/csp-andreasglashauser"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-csp-andreasglashauser.svg" width="72" height="72" alt="Andreas Glashauser" /></a><br /><a href="https://github.com/csp-andreasglashauser"><sub><b>Andreas Glashauser</b></sub></a><br /><sub>Keyring fix for sway <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/46">#46</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/NginxL"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-NginxL.svg" width="72" height="72" alt="NginxL" /></a><br /><a href="https://github.com/NginxL"><sub><b>NginxL</b></sub></a><br /><sub>openSUSE gawk fix <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/42">#42</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/jh-cmd-project"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-jh-cmd-project.svg" width="72" height="72" alt="jh-cmd-project" /></a><br /><a href="https://github.com/jh-cmd-project"><sub><b>jh-cmd-project</b></sub></a><br /><sub>Proxy and firewall guide <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/56">#56</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/MchMichael"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-MchMichael.svg" width="72" height="72" alt="MchMichael" /></a><br /><a href="https://github.com/MchMichael"><sub><b>MchMichael</b></sub></a><br /><sub>KWallet report <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/47">#47</a></sub></td>
   </tr>
 </table>
 

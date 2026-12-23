@@ -62,7 +62,7 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 
 | Job | How |
 | --- | --- |
-| Install dependencies | `sudo dnf install curl gnupg2 binutils tar` (openSUSE: `sudo zypper install curl gpg2 binutils tar`) |
+| Install dependencies | `sudo dnf install curl gnupg2 binutils tar` (openSUSE: `sudo zypper install curl gpg2 gawk binutils tar`) |
 | Force reinstall | `claude-desktop-rpm update --force` |
 | Update the script itself | `claude-desktop-rpm self-update` (the daily timer only updates the app) |
 | Auto-update on, off, state | `claude-desktop-rpm auto-update on`, `off`, or no argument |
@@ -78,6 +78,36 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | Review a PR | [docs/REVIEW.md](docs/REVIEW.md): check table with evidence for outside PRs, then the Pre-merge checklist comment |
 | Release | Tick docs/TESTING.md. Move Unreleased in CHANGELOG.md to `## [X.Y.Z] - date`, commit `chore: release vX.Y.Z` on main, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow reruns every check, then publishes the release with the script, `SHA256SUMS` and that CHANGELOG section as notes |
 | Versions | Patch for fixes (security fixes ship the same day), minor for new commands or features |
+
+## Behind a proxy or a strict firewall
+
+The script makes HTTPS connections (port 443) to these hosts:
+
+| Host | Used by |
+| --- | --- |
+| `downloads.claude.ai` | `install`, `update` and the daily timer: signing key, repository index and the package |
+| `github.com` | `self-update`, and downloading the script the first time |
+| `release-assets.githubusercontent.com` | The same two: GitHub redirects release downloads here, so allowing only `github.com` is not enough |
+
+The app itself needs more hosts than these, and `cowork` installs packages from your distribution's repositories with `dnf` or `zypper`, which have their own proxy settings.
+
+**Commands you run yourself.** Every download uses curl, which honors the lowercase `https_proxy` variable. Replace the address with your proxy's:
+
+```bash
+export https_proxy=http://proxy.example.com:3128
+claude-desktop-rpm update
+```
+
+**The daily timer.** It runs as a systemd user service, so it doesn't see variables you export in a terminal. Give the service its own copy with `systemctl --user edit claude-desktop-rpm-update.service`, add these lines and save:
+
+```ini
+[Service]
+Environment=https_proxy=http://proxy.example.com:3128
+```
+
+Then test it with `systemctl --user start claude-desktop-rpm-update.service` and read the log with `journalctl --user -u claude-desktop-rpm-update`.
+
+**When the computer is offline.** The check fails, nothing changes on disk and the log says "could not download signing key". The timer tries again at its next daily run, not as soon as the network is back. `Persistent=true` only makes up for a run that was missed because the computer was off or you were logged out. To check sooner, run `claude-desktop-rpm update`.
 
 ## Files it writes
 
@@ -109,7 +139,7 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | --- | --- |
 | Not sure what's wrong | `claude-desktop-rpm doctor` |
 | Reporting a bug | Paste `claude-desktop-rpm doctor --report` into the issue; paths, emails and IDs are scrubbed, but read it first |
-| Missing tools | `sudo dnf install curl gnupg2 binutils tar coreutils` (openSUSE: `sudo zypper install curl gpg2 binutils tar coreutils`) |
+| Missing tools | `sudo dnf install curl gnupg2 binutils tar coreutils` (openSUSE: `sudo zypper install curl gpg2 gawk binutils tar coreutils`) |
 | "Claude Desktop is running" | Quit from the tray icon, then rerun. No tray icon on GNOME: see the next row |
 | Ctrl+Alt+Space (Quick Entry) does nothing on GNOME Wayland | A bug in the app itself ([anthropics/claude-code#89160](https://github.com/anthropics/claude-code/issues/89160)), with or without profiles. Use the tray icon > Open Quick Entry instead |
 | Browser windows show under Claude's dock icon, "Open Claude" after sign-in does nothing, or Claude became your default browser | Claude started the browser and it took Claude's identity. Quit the browser, run `claude-desktop-rpm links` once (sudo), then sign in again. If Claude is your default browser, set yours again in Settings > Apps > Default Apps |
@@ -118,8 +148,10 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | System theme stays light | Run `claude-desktop-rpm update --force` once to get the new launcher, then reopen Claude |
 | App says "Update available" | Its link points to apt. Ignore it, or quit Claude and run `claude-desktop-rpm update` |
 | Signed out on every launch | Your keyring is missing or locked: `sudo dnf install gnome-keyring` and unlock it |
+| "With no system keyring ..." on sway, Hyprland or another desktop Electron doesn't know, although a keyring (gnome-keyring, oo7, KeePassXC) runs | The app finds the keyring there but doesn't trust its own pick, so sign-in is not kept. Run `claude-desktop-rpm update --force` once for the launcher that passes `--password-store=gnome-libsecret`, then reopen Claude |
 | Claude freezes while a "create a keyring password" prompt is open (COSMIC, or any desktop that just got `gnome-keyring`) | Expected on the first launch after installing a keyring: set the password and Claude carries on. Sign-in is kept |
 | Quick Entry hotkey does nothing on Wayland | Install your desktop's portal backend (`xdg-desktop-portal-gnome` or `-kde`). COSMIC's portal has no global shortcuts yet: use the tray icon > Open Quick Entry |
+| Black window on KDE Plasma | Claude is waiting on KDE Wallet. Run `claude-desktop-rpm doctor`; if it warns about KDE Wallet, `sudo dnf install kf6-kwallet`, log out and in, or start Claude with `claude-desktop --password-store=basic` (sign-in is then stored unencrypted) |
 | Whole UI in a monospace font on KDE Plasma | App bug with Interface font set to System (GNOME is fine). In Settings, Appearance, pick Anthropic Sans for Interface font and Anthropic Serif or Match interface for Response font |
 | `/dev/kvm` missing | Turn on SVM or VT-x in your BIOS |
 | "Hardware acceleration disabled" after a reboot | Claude was open at shutdown. Turn it back on from Claude's Help menu and restart Claude |
