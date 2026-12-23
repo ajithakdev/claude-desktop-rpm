@@ -136,7 +136,7 @@ Pick this one if you want Anthropic's exact build with no extra signing key on y
 <details>
 <summary><b>Is this official?</b></summary>
 <br />
-No. The app is Anthropic's official Linux build; the installer is a community project, not affiliated with Anthropic. Anthropic supports only Debian and Ubuntu for now and <a href="https://code.claude.com/docs/en/desktop-linux">says other distributions are coming</a>.
+No. The app is Anthropic's official Linux build; the installer is a community project, not affiliated with Anthropic. Anthropic <a href="https://code.claude.com/docs/en/desktop-linux">supports only Debian-based distributions today</a>.
 </details>
 
 <details>
