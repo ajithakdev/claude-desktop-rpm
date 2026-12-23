@@ -5,6 +5,7 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
+- `doctor` on KDE Plasma checks that KWallet (`kwalletd6` or `kwalletd5`) is running or can be started on the session bus. Without it Claude can open to a black window while it waits on the wallet, so `doctor` now warns and suggests installing KWallet or starting Claude with `--password-store=basic` ([#47](https://github.com/ajithakdev/claude-desktop-rpm/issues/47)).
 - A canary workflow runs the script's repository checks against Anthropic's repo every 3 hours and alerts the maintainer through ntfy and a `canary` issue when an install would fail, so upstream changes like [#35](https://github.com/ajithakdev/claude-desktop-rpm/issues/35) are caught before users report them ([#39](https://github.com/ajithakdev/claude-desktop-rpm/issues/39)).
 - `doctor --report` prints one block to paste into a bug report: OS, desktop, GPU, versions, the doctor checks, whether Claude runs with the narrowed PATH, and the app log's recent errors, warnings and sign-in steps. Home paths, emails, IDs, tokens and URL queries are scrubbed. The bug report form asks for it (#25).
 - The guide covers proxies and strict firewalls: the hosts to allow, `https_proxy` for commands and for the daily timer, and what the timer does while offline ([#23](https://github.com/ajithakdev/claude-desktop-rpm/issues/23)).
