@@ -9,6 +9,10 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 - `doctor --report` prints one block to paste into a bug report: OS, desktop, GPU, versions, the doctor checks, whether Claude runs with the narrowed PATH, and the app log's recent errors, warnings and sign-in steps. Home paths, emails, IDs, tokens and URL queries are scrubbed. The bug report form asks for it (#25).
 - The guide covers proxies and strict firewalls: the hosts to allow, `https_proxy` for commands and for the daily timer, and what the timer does while offline ([#23](https://github.com/ajithakdev/claude-desktop-rpm/issues/23)).
 
+### Fixed
+- On sway, Hyprland and other desktops Electron doesn't recognize, Claude warned "With no system keyring" and signed you out on every restart although a keyring ran. The launcher now passes `--password-store=gnome-libsecret` everywhere but KDE. Where gnome-keyring is installed but locked or not yet created, Claude may now ask once to unlock or create the keyring.
+- openSUSE setup instructions and the missing-tools hint now include `gawk`, which provides `awk` on fresh Tumbleweed containers ([#41](https://github.com/ajithakdev/claude-desktop-rpm/issues/41)).
+
 ## [1.4.1] - 2026-12-19
 
 ### Fixed

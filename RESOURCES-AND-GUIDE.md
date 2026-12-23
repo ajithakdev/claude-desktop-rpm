@@ -62,7 +62,7 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 
 | Job | How |
 | --- | --- |
-| Install dependencies | `sudo dnf install curl gnupg2 binutils tar` (openSUSE: `sudo zypper install curl gpg2 binutils tar`) |
+| Install dependencies | `sudo dnf install curl gnupg2 binutils tar` (openSUSE: `sudo zypper install curl gpg2 gawk binutils tar`) |
 | Force reinstall | `claude-desktop-rpm update --force` |
 | Update the script itself | `claude-desktop-rpm self-update` (the daily timer only updates the app) |
 | Auto-update on, off, state | `claude-desktop-rpm auto-update on`, `off`, or no argument |
@@ -139,7 +139,7 @@ Then test it with `systemctl --user start claude-desktop-rpm-update.service` and
 | --- | --- |
 | Not sure what's wrong | `claude-desktop-rpm doctor` |
 | Reporting a bug | Paste `claude-desktop-rpm doctor --report` into the issue; paths, emails and IDs are scrubbed, but read it first |
-| Missing tools | `sudo dnf install curl gnupg2 binutils tar coreutils` (openSUSE: `sudo zypper install curl gpg2 binutils tar coreutils`) |
+| Missing tools | `sudo dnf install curl gnupg2 binutils tar coreutils` (openSUSE: `sudo zypper install curl gpg2 gawk binutils tar coreutils`) |
 | "Claude Desktop is running" | Quit from the tray icon, then rerun. No tray icon on GNOME: see the next row |
 | Ctrl+Alt+Space (Quick Entry) does nothing on GNOME Wayland | A bug in the app itself ([anthropics/claude-code#89160](https://github.com/anthropics/claude-code/issues/89160)), with or without profiles. Use the tray icon > Open Quick Entry instead |
 | Browser windows show under Claude's dock icon, "Open Claude" after sign-in does nothing, or Claude became your default browser | Claude started the browser and it took Claude's identity. Quit the browser, run `claude-desktop-rpm links` once (sudo), then sign in again. If Claude is your default browser, set yours again in Settings > Apps > Default Apps |
@@ -148,6 +148,7 @@ Then test it with `systemctl --user start claude-desktop-rpm-update.service` and
 | System theme stays light | Run `claude-desktop-rpm update --force` once to get the new launcher, then reopen Claude |
 | App says "Update available" | Its link points to apt. Ignore it, or quit Claude and run `claude-desktop-rpm update` |
 | Signed out on every launch | Your keyring is missing or locked: `sudo dnf install gnome-keyring` and unlock it |
+| "With no system keyring ..." on sway, Hyprland or another desktop Electron doesn't know, although a keyring (gnome-keyring, oo7, KeePassXC) runs | The app finds the keyring there but doesn't trust its own pick, so sign-in is not kept. Run `claude-desktop-rpm update --force` once for the launcher that passes `--password-store=gnome-libsecret`, then reopen Claude |
 | Claude freezes while a "create a keyring password" prompt is open (COSMIC, or any desktop that just got `gnome-keyring`) | Expected on the first launch after installing a keyring: set the password and Claude carries on. Sign-in is kept |
 | Quick Entry hotkey does nothing on Wayland | Install your desktop's portal backend (`xdg-desktop-portal-gnome` or `-kde`). COSMIC's portal has no global shortcuts yet: use the tray icon > Open Quick Entry |
 | Whole UI in a monospace font on KDE Plasma | App bug with Interface font set to System (GNOME is fine). In Settings, Appearance, pick Anthropic Sans for Interface font and Anthropic Serif or Match interface for Response font |
