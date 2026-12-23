@@ -458,7 +458,8 @@ cmd_doctor() {
       "$(tray_fix)" tray_on_gnome
   fi
   # On KDE the app waits on KWallet over D-Bus, so without it the window stays black (#47).
-  if [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]]; then
+  # Same KDE test as the launcher: KDE_FULL_SESSION counts when XDG_CURRENT_DESKTOP is empty.
+  if [[ "${XDG_CURRENT_DESKTOP:-${KDE_FULL_SESSION:+KDE}}" == *KDE* ]]; then
     probe "KDE Wallet (sign-in is saved)" "no KDE Wallet on the session bus: Claude can open to a black window" \
       "sudo $PKG install $KWALLET_PKG, then log out and in; or start Claude with claude-desktop --password-store=basic (sign-in is then stored unencrypted)" kwallet_reachable
   else
