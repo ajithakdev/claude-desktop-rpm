@@ -44,6 +44,7 @@ tests/sandbox.sh   # needs podman; SKIP_COWORK=1 skips the QEMU download
 - [ ] `version` prints the installed version
 - [ ] the launcher sets `GTK_THEME=Adwaita:dark` when GNOME's style is dark, leaves it unset when light, and keeps a `GTK_THEME` you set yourself
 - [ ] the launcher adds `--disable-features=GlobalShortcutsPortal` on GNOME only
+- [ ] the launcher adds `--password-store=gnome-libsecret` everywhere but KDE (`XDG_CURRENT_DESKTOP`, or `KDE_FULL_SESSION` when that is empty), also when neither is set, and never next to a `--password-store` you pass
 - [ ] the launcher puts its `xdg-open` first on Claude's PATH, and that `xdg-open` opens links without `CHROME_DESKTOP`
 - [ ] the `/usr/local/bin/xdg-open` that `links` writes drops `CHROME_DESKTOP` for Claude and its profiles, keeps any other value, and `links` runs sudo only to install that one file
 - [ ] with Claude open, `update` refuses, `update --auto` stages the new version without touching the app, and does not download it twice
