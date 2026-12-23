@@ -103,7 +103,7 @@ check "CHANGELOG has an Unreleased section" grep -q '^## \[Unreleased\]' CHANGEL
 check "README install line lists every tool the script needs" \
   bash -c 'for p in curl gnupg2 binutils tar; do grep -q "^sudo dnf install .*\<$p\>" README.md || exit 1; done'
 check "README openSUSE install line lists the same tools" \
-  bash -c 'for p in curl gpg2 binutils tar; do grep -q "^sudo zypper install .*\<$p\>" README.md || exit 1; done'
+  bash -c 'for p in curl gpg2 gawk binutils tar; do grep -q "^sudo zypper install .*\<$p\>" README.md || exit 1; done'
 check "every command in the usage line is in README's command table" \
   bash -c 'for c in install update auto-update doctor cowork uninstall version; do grep -q "^| \`$c" README.md || grep -q "\`$c\`" README.md || exit 1; done'
 

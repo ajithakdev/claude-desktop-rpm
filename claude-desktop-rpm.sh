@@ -56,7 +56,7 @@ notify() { command -v notify-send >/dev/null || return 0; notify-send -a Claude 
 need() {
   local missing=()
   for c in "$@"; do command -v "$c" >/dev/null || missing+=("$c"); done
-  [ ${#missing[@]} -eq 0 ] || die "missing tools: ${missing[*]} (try: sudo $PKG install curl $GPG_PKG binutils tar coreutils)"
+  [ ${#missing[@]} -eq 0 ] || die "missing tools: ${missing[*]} (try: sudo $PKG install curl $GPG_PKG gawk binutils tar coreutils)"
 }
 
 installed_version() { cat "$VERSION_FILE" 2>/dev/null || echo none; }
