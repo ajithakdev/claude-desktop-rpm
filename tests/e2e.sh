@@ -118,17 +118,22 @@ check "remove of a missing profile fails" bash -c "! '$SCRIPT' profile remove no
 # shellcheck disable=SC2016 # the stub expands $* when it runs
 printf '#!/bin/sh\necho "args=$*"\n' > "$P/lib/claude-desktop/claude-desktop"
 dir=$XDG_CONFIG_HOME/Claude-work
-check "launcher gives the profile its own data folder" test "$("$P/bin/claude-desktop" --profile work)" = "args=--user-data-dir=$dir"
+store=--password-store=gnome-libsecret # the launcher adds it on every desktop but KDE
+check "launcher gives the profile its own data folder" test "$("$P/bin/claude-desktop" --profile work)" = "args=--user-data-dir=$dir $store"
 check "launcher rejects a bad profile name" bash -c "! '$P/bin/claude-desktop' --profile ../x 2>/dev/null"
-check "GNOME skips the Quick Entry shortcut prompt" test "$(XDG_CURRENT_DESKTOP=ubuntu:GNOME "$P/bin/claude-desktop" x)" = "args=--disable-features=GlobalShortcutsPortal x"
-check "other desktops keep it" test "$(XDG_CURRENT_DESKTOP=KDE "$P/bin/claude-desktop" x)" = "args=x"
-check "link goes to default while the profile is closed" test "$("$P/bin/claude-desktop" claude://x)" = "args=claude://x"
+check "GNOME skips the Quick Entry shortcut prompt" test "$(XDG_CURRENT_DESKTOP=ubuntu:GNOME "$P/bin/claude-desktop" x)" = "args=$store --disable-features=GlobalShortcutsPortal x"
+check "KDE keeps both to the app" test "$(XDG_CURRENT_DESKTOP=KDE "$P/bin/claude-desktop" x)" = "args=x"
+check "sway uses the Secret Service" test "$(XDG_CURRENT_DESKTOP=sway "$P/bin/claude-desktop" x)" = "args=$store x"
+check "no desktop set uses the Secret Service" test "$(env -u XDG_CURRENT_DESKTOP -u KDE_FULL_SESSION "$P/bin/claude-desktop" x)" = "args=$store x"
+check "KDE_FULL_SESSION alone counts as KDE" test "$(env -u XDG_CURRENT_DESKTOP KDE_FULL_SESSION=true "$P/bin/claude-desktop" x)" = "args=x"
+check "a --password-store you pass is kept alone" test "$(XDG_CURRENT_DESKTOP=sway "$P/bin/claude-desktop" --password-store=basic x)" = "args=--password-store=basic x"
+check "link goes to default while the profile is closed" test "$("$P/bin/claude-desktop" claude://x)" = "args=$store claude://x"
 bash -c "exec -a '$fake/app --user-data-dir=$dir' sleep 120" & running=$!
 for _ in $(seq 50); do pgrep -f -- "Claude-work 120" >/dev/null && break; sleep 0.1; done
-check "link goes to the open profile" test "$("$P/bin/claude-desktop" claude://x)" = "args=--user-data-dir=$dir claude://x"
+check "link goes to the open profile" test "$("$P/bin/claude-desktop" claude://x)" = "args=--user-data-dir=$dir $store claude://x"
 check "remove refuses while the profile is open" bash -c "! '$SCRIPT' profile remove work 2>/dev/null"
 "$P/bin/claude-desktop" >/dev/null
-check "plain launch makes links go to default again" test "$("$P/bin/claude-desktop" claude://x)" = "args=claude://x"
+check "plain launch makes links go to default again" test "$("$P/bin/claude-desktop" claude://x)" = "args=$store claude://x"
 kill "$running"; wait "$running" 2>/dev/null || true; running=
 "$SCRIPT" profile remove work >/dev/null
 check "profile removed" test ! -e "$e"
@@ -194,8 +199,8 @@ check "Fedora: dnf, gnupg2, edk2-ovmf" test "$(distro_of "$o/fedora")" = "fedora
 check "no os-release: Fedora" test "$(distro_of "$o/missing")" = "fedora dnf gnupg2 edk2-ovmf"
 printf 'ID=fedora\nID=opensuse-leap\n' > "$o/two-ids"
 check "two ID lines: the first one counts" test "$(distro_of "$o/two-ids")" = "fedora dnf gnupg2 edk2-ovmf"
-check "the missing-tools hint names zypper on Tumbleweed" \
-  bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2"' _ "$o/tw" "$SCRIPT"
+check "the missing-tools hint names zypper and gawk on Tumbleweed" \
+  bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2 gawk"' _ "$o/tw" "$SCRIPT"
 
 echo "== cowork links only where nothing is, or relinks its own links"
 l=$o/links; mkdir -p "$l/dir"; : > "$l/fw"; : > "$l/other"; : > "$l/real"
@@ -268,6 +273,24 @@ if [ -e /dev/kvm ] && { [ -d /usr/share/OVMF ] || { [ ! -e /usr/share/OVMF ] && 
 else
   echo "  skip: cowork dry runs (no /dev/kvm here, or /usr/share/OVMF isn't a folder)"
 fi
+
+has() { local text=$1; shift; for w in "$@"; do [[ $text == *"$w"* ]] || return 1; done; }
+report=$("$SCRIPT" doctor --report)
+check "doctor --report is one <details> block with the system and the checks" \
+  has "$report" "<details>" "OS: " "Narrowed PATH:" "Claude Desktop" "Cowork" "</details>"
+check "doctor --report never prints the home path" bash -c "! grep -qF '$HOME'" <<< "$report"
+scrubbed=$(echo "open $HOME/x for a.b@example.com id 123e4567-e89b-12d3-a456-426614174000 tok abcdefghijklmnopqrstuvwxyz0123456789 url /login?code=s3cret&state=x end /var/home/$(id -un)/y accessToken=abc12 https://claude.ai/cb#tok=zz" |
+  bash -c 'source "$1"; redact' _ "$SCRIPT")
+check "redact scrubs home paths, email, UUID, tokens, secret key=value, URL query and fragment" \
+  test "$scrubbed" = "open ~/x for <email> id <id> tok <id> url /login?<query> end ~/y accessToken=<redacted> https://claude.ai/cb#<fragment>"
+cfg=$(mktemp -d); mkdir -p "$cfg/Claude/logs"
+printf '2026-01-01 00:00:0%s %s\n' 1 "[warn] same" 2 "[warn] same" 3 "[warn] same" 4 "[info] skip me" \
+  5 "[info] [Auth] Using system browser for: /login" > "$cfg/Claude/logs/main.log"
+logpart=$(XDG_CONFIG_HOME=$cfg "$SCRIPT" doctor --report | sed -n '/^App log/,$p')
+check "the log part keeps errors, warnings and sign-in steps, and collapses repeats" \
+  has "$logpart" "[warn] same" "(repeated 3 times)" "Using system browser"
+check "the log part drops other info lines" bash -c '! grep -q "skip me"' <<< "$logpart"
+rm -rf "$cfg"
 
 echo "== uninstall"
 out=$("$SCRIPT" uninstall); echo "$out"
