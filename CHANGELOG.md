@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- Tab completion in Bash: `claude-desktop-rpm <Tab>` lists the commands, and `on`/`off` or `add`/`remove` after `auto-update` or `profile`. `install` and `update` write it and `uninstall` removes it ([#16](https://github.com/ajithakdev/claude-desktop-rpm/issues/16)).
+
 ## [1.5.1] - 2026-12-25
 
 ### Added

@@ -24,6 +24,7 @@ SHARE_DIR="$PREFIX/share"
 DESKTOP_FILE="$SHARE_DIR/applications/com.anthropic.Claude.desktop"
 SEARCH_INI="$SHARE_DIR/gnome-shell/search-providers/com.anthropic.Claude.search-provider.ini"
 SEARCH_SERVICE="$SHARE_DIR/dbus-1/services/com.anthropic.Claude.SearchProvider.service"
+COMPLETION_FILE="$SHARE_DIR/bash-completion/completions/claude-desktop-rpm"
 VERSION_FILE="$APP_DIR/.deb-version"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 UNIT_DIR="$CONFIG_HOME/systemd/user"
@@ -258,6 +259,24 @@ install_self() {
   mkdir -p "$BIN_DIR"; install -m 755 "$me" "$SELF"
 }
 
+# bash-completion loads this file the first time you press Tab after claude-desktop-rpm.
+write_completion() {
+  mkdir -p "$(dirname "$COMPLETION_FILE")"
+  cat > "$COMPLETION_FILE" <<'EOF_COMPLETION'
+# Written by claude-desktop-rpm.
+_claude_desktop_rpm() {
+  local words=
+  case "$COMP_CWORD ${COMP_WORDS[1]:-}" in
+    1\ *)           words="install update auto-update doctor cowork links profile self-update uninstall version" ;;
+    "2 auto-update") words="on off" ;;
+    "2 profile")     words="add remove" ;;
+  esac
+  mapfile -t COMPREPLY < <(compgen -W "$words" -- "${COMP_WORDS[COMP_CWORD]}")
+}
+complete -o default -F _claude_desktop_rpm claude-desktop-rpm
+EOF_COMPLETION
+}
+
 # Replace the copy on PATH with the latest release of this script, checked against that release's SHA256SUMS.
 cmd_self_update() {
   need curl sha256sum awk
@@ -291,6 +310,7 @@ cmd_install() {
 
   local current; current=$(installed_version)
   install_self
+  write_completion || log "could not write $COMPLETION_FILE; Tab completion will not work"
   if [ "$current" = "$version" ] && [ "$mode" != --force ]; then
     log "already up to date ($version)"; first_run_setup; return
   fi
@@ -677,6 +697,7 @@ cmd_uninstall() {
   [ "$PREFIX" = "$HOME/.local" ] && disable_timer
   rm -rf "$APP_DIR" "$STAGE_DIR" "$SHIM_DIR" "$DESKTOP_FILE" "$SHARE_DIR/mime/packages/com.anthropic.Claude.xml" "$SEARCH_INI" "$SEARCH_SERVICE"
   rm -f "$BIN_DIR/claude-desktop" "$SELF" "$SHARE_DIR"/applications/com.anthropic.Claude-*.desktop "$LAST_PROFILE"
+  rm -f "$COMPLETION_FILE" || log "could not remove $COMPLETION_FILE"
   [ "$(readlink "$BIN_DIR/ccd" 2>/dev/null)" = "$APP_DIR/resources/bin/ccd" ] && rm -f "$BIN_DIR/ccd"
   find "$SHARE_DIR/icons/hicolor" -name 'claude-desktop.png' -delete 2>/dev/null || true
   update-desktop-database "$SHARE_DIR/applications" 2>/dev/null || true

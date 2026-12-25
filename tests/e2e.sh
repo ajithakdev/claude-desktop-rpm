@@ -32,6 +32,24 @@ check "search provider ini" test -f "$P/share/gnome-shell/search-providers/com.a
 check "search provider runs from the install" grep -q "gjs -m $P/lib/claude-desktop/resources/gnome-search-provider/searchProvider.js" \
   "$P/share/dbus-1/services/com.anthropic.Claude.SearchProvider.service"
 
+echo "== tab completion"
+# complete_words word...: what Tab offers for these words; the last one is being typed.
+complete_words() {
+  bash -c 'source "$1"; shift; COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1)); _claude_desktop_rpm; echo "${COMPREPLY[*]}"' \
+    _ "$P/share/bash-completion/completions/claude-desktop-rpm" claude-desktop-rpm "$@"
+}
+offers() { local want=$1 got; shift; got=$(complete_words "$@"); check "Tab after '$*' offers '$want' (got '$got')" test "$got" = "$want"; }
+usage=$("$SCRIPT" 2>/dev/null || true); usage=${usage#*\{}; usage=$(sed 's/ *\[[^]]*\]//g; s/[|}]/ /g' <<< "$usage")
+check "Tab offers every command in the usage line" \
+  test "$(complete_words '' | tr ' ' '\n' | sort)" = "$(xargs -n1 <<< "$usage" | sort)"
+offers "update uninstall" u
+offers "on off" auto-update ''
+offers "add remove" profile ''
+offers "remove" profile r
+offers "" doctor ''
+offers "" profile add ''
+check "file names still complete, as in 'doctor --report > file'" bash -c 'source "$1"; [[ $(complete -p claude-desktop-rpm) == *"-o default"* ]]' _ "$P/share/bash-completion/completions/claude-desktop-rpm"
+
 echo "== signature must come from the pinned key"
 # key.asc with Anthropic's key plus a second key that signs a fake index.
 g=$P/.sigtest; mkdir -p "$g"
@@ -60,6 +78,12 @@ gpgconf --kill gpg-agent 2>/dev/null || true; unset GNUPGHOME
 
 echo "== update when current"
 check "no re-download when current" grep -q "already up to date" <<< "$("$SCRIPT" update)"
+rm "$P/share/bash-completion/completions/claude-desktop-rpm" # an install from before tab completion
+chmod 555 "$P/share/bash-completion/completions"
+check "update goes on when it cannot write the completion file" grep -q "already up to date" <<< "$("$P/bin/claude-desktop-rpm" update 2>/dev/null || true)"
+chmod 755 "$P/share/bash-completion/completions"
+"$P/bin/claude-desktop-rpm" update >/dev/null
+check "update adds the completion file to an older install" test -f "$P/share/bash-completion/completions/claude-desktop-rpm"
 check "version command" grep -q "installed: $v" <<< "$("$SCRIPT" version)"
 echo 999.0.0 > "$P/lib/claude-desktop/.deb-version"
 check "refuses to downgrade" grep -q "older than the installed 999.0.0" <<< "$("$SCRIPT" update 2>&1 || true)"
@@ -300,7 +324,8 @@ if [ "$(readlink /usr/share/OVMF/OVMF_CODE.fd)" = /usr/share/qemu/ovmf-x86_64-4m
 fi
 for f in lib/claude-desktop lib/claude-desktop-rpm bin/claude-desktop bin/claude-desktop-rpm share/applications/com.anthropic.Claude.desktop \
   share/applications/com.anthropic.Claude-home.desktop .config/claude-desktop-rpm/last-profile \
-  share/gnome-shell/search-providers/com.anthropic.Claude.search-provider.ini share/dbus-1/services/com.anthropic.Claude.SearchProvider.service; do
+  share/gnome-shell/search-providers/com.anthropic.Claude.search-provider.ini share/dbus-1/services/com.anthropic.Claude.SearchProvider.service \
+  share/bash-completion/completions/claude-desktop-rpm; do
   check "removed $f" test ! -e "$P/$f"
 done
 

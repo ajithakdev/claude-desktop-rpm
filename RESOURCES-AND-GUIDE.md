@@ -119,6 +119,7 @@ Then test it with `systemctl --user start claude-desktop-rpm-update.service` and
 | `~/.local/lib/claude-desktop-rpm/xdg-open` | Opens links from Claude without Claude's `CHROME_DESKTOP`, so the browser keeps its own dock icon (older app builds) |
 | `/usr/local/bin/xdg-open` | Written by `links` (sudo). The same fix for newer app builds, which only run programs from root-owned folders. Remove with `sudo rm /usr/local/bin/xdg-open` |
 | `~/.local/bin/claude-desktop-rpm` | This script |
+| `~/.local/share/bash-completion/completions/claude-desktop-rpm` | Tab completion for the script's commands in Bash |
 | `~/.local/bin/ccd` | Anthropic's `ccd` helper, linked from the app |
 | `~/.local/share/applications/com.anthropic.Claude.desktop` | Menu entry and `claude://` handler (sign-in needs it) |
 | `~/.local/share/mime/packages/com.anthropic.Claude.xml` | File types (`.mcpb`, `.skill`) |
