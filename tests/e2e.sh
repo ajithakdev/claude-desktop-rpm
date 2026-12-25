@@ -202,6 +202,18 @@ check "two ID lines: the first one counts" test "$(distro_of "$o/two-ids")" = "f
 check "the missing-tools hint names zypper and gawk on Tumbleweed" \
   bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2 gawk"' _ "$o/tw" "$SCRIPT"
 
+echo "== cowork on aarch64"
+arm=$o/arm; mkdir -p "$arm"
+printf '#!/bin/sh\necho aarch64\n' > "$arm/uname"
+printf '#!/bin/sh\necho "unexpected sudo" >&2\nexit 1\n' > "$arm/sudo"
+chmod +x "$arm/uname" "$arm/sudo"
+if out=$(PATH=$arm:$PATH "$SCRIPT" cowork 2>&1); then fail "cowork succeeded on aarch64"; fi
+check "cowork on aarch64 gives one error pointing to #4" \
+  test "$out" = "error: Cowork is not supported on aarch64 yet (see #4)"
+d=$(PATH=$arm:$PATH "$SCRIPT" doctor 2>&1)
+check "doctor on aarch64 explains why Cowork is unavailable" grep -q "not supported on aarch64 yet" <<< "$d"
+check "doctor on aarch64 skips the x86 checks" bash -c '! grep -Eq "QEMU|UEFI firmware|/dev/kvm" <<< "$1"' _ "$d"
+
 echo "== cowork links only where nothing is, or relinks its own links"
 l=$o/links; mkdir -p "$l/dir"; : > "$l/fw"; : > "$l/other"; : > "$l/real"
 ln -s "$l/gone" "$l/dangling"; ln -s "$l/fw" "$l/ours"; ln -s "$l/other" "$l/foreign"
@@ -245,7 +257,7 @@ check "a missing path is not blocked" not_blocked "$l/none"
 # Runs cowork with sudo replaced by a recorder, so nothing on this machine changes. An optional
 # third argument fixes what ovmf_state answers, so every branch runs whatever is on this host.
 cowork_dry() { # os-release, firmware dir, [ours|free|taken]
-  CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c 'source "$1"; SUSE_OVMF_CODE=$2/code.bin SUSE_OVMF_VARS=$2/vars.bin
+  CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c 'source "$1"; ARCH=amd64; SUSE_OVMF_CODE=$2/code.bin SUSE_OVMF_VARS=$2/vars.bin
     st=$3; if [ -n "$st" ]; then ovmf_state() { echo "$st"; }; fi
     sudo() { echo "sudo $*"; }; cmd_cowork' _ "$SCRIPT" "$2" "${3:-}" 2>&1
 }

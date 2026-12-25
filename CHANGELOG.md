@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- On aarch64, `cowork` and `doctor` explain that Cowork is not supported yet instead of suggesting x86 packages ([#24](https://github.com/ajithakdev/claude-desktop-rpm/issues/24)).
+
 ## [1.5.1] - 2026-12-25
 
 ### Added
