@@ -91,10 +91,16 @@ verify_detached_release() {
 
 # Download Release and Release.gpg into $1 and verify them.
 fetch_detached_release() {
-  local work=$1 base=$REPO/dists/stable
-  curl "${CURL_OPTS[@]}" -fsSLo "$work/Release" "$base/Release" || die "could not download Release"
-  curl "${CURL_OPTS[@]}" -fsSLo "$work/Release.gpg" "$base/Release.gpg" || die "could not download Release.gpg"
-  verify_detached_release "$work/Release.gpg" "$work/Release"
+  local work=$1 base=$REPO/dists/stable try why
+  # Anthropic uploads the two files one after the other, so a download in between gets a pair that
+  # doesn't match. Fetch both again; every try gets the full check. verify runs with set -e off here.
+  for try in 1 2 3; do
+    [ "$try" = 1 ] || sleep 3
+    curl "${CURL_OPTS[@]}" -fsSLo "$work/Release" "$base/Release" || die "could not download Release"
+    curl "${CURL_OPTS[@]}" -fsSLo "$work/Release.gpg" "$base/Release.gpg" || die "could not download Release.gpg"
+    if why=$( (verify_detached_release "$work/Release.gpg" "$work/Release") 2>&1 ); then return; fi
+  done
+  die "${why##*error: } (3 tries; if Anthropic is publishing an update right now, try again in a few minutes)"
 }
 
 # Leave a verified Release file in $1, regardless of how the signature was published.

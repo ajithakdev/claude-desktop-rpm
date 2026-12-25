@@ -111,7 +111,7 @@ flowchart LR
     E -. daily timer .-> A
 ```
 
-1. Download Anthropic's signing key and repository metadata from `downloads.claude.ai`. Use `InRelease` if present, or `Release` plus `Release.gpg` if `InRelease` returns HTTP 404.
+1. Download Anthropic's signing key and repository metadata from `downloads.claude.ai`. Use `InRelease` if present, or `Release` plus `Release.gpg` if `InRelease` returns HTTP 404 or its signature doesn't verify. If that pair doesn't match, the script fetches it again, up to 3 times.
 2. Check the key's fingerprint against the one pinned in the script, verify the metadata signature with that key, and check the signed `Valid-Until` date.
 3. Download the package list, compare its SHA256 with the index, and read the newest version from it. The package path must look like Anthropic's, and a version older than the installed one is refused unless you pass `--force`.
 4. Download the `.deb` and compare its SHA256 with the package list.

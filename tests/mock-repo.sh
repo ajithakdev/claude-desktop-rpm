@@ -59,7 +59,7 @@ build_repo() {
 
 # pin <fingerprint>: the script with its URLs pointed at the mock and that key pinned.
 pin() {
-  sed -e "s|^REPO=.*|REPO=$URL|" -e "s|^SELF_URL=.*|SELF_URL=$URL/self|" -e "s|^KEY_URL=.*|KEY_URL=$URL/key.asc|" -e "s|^KEY_FPR=.*|KEY_FPR=$1|" \
+  sed -e "s|^REPO=.*|REPO=$URL|" -e "s|^SELF_URL=.*|SELF_URL=$URL/self|" -e "s|^KEY_URL=.*|KEY_URL=$URL/key.asc|" -e "s|^KEY_FPR=.*|KEY_FPR=$1|" -e "s/ || sleep 3$/ || sleep 0.1/" \
     "$SCRIPT" > "$S/run.sh"
   chmod +x "$S/run.sh"
 }
@@ -93,6 +93,13 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/dists/stable/InRelease' and (Path(root) / 'inrelease-500').exists():
             self.send_error(500)
+        elif self.path == '/dists/stable/Release.gpg' and (Path(root) / 'stale').exists():
+            # Mid-publish: the old signature for the first N downloads, then the new one.
+            left = int((Path(root) / 'stale').read_text())
+            if left > 0:
+                (Path(root) / 'stale').write_text(str(left - 1))
+                self.path = '/stale.gpg'
+            super().do_GET()
         else:
             super().do_GET()
 
@@ -148,6 +155,19 @@ run "bad InRelease, expired Release.gpg refused" refused "index expired"
 build_repo "$S/attacker.asc" 99.0.0 packages; pin "$ATK_FPR"
 sed -i 's/^Origin: Mock/Origin: Mocc/' "$S/www/dists/stable/InRelease"
 run "bad InRelease, good Release.gpg, tampered Packages refused" refused "Packages index checksum mismatch"
+
+echo "== Release and Release.gpg from two different uploads"
+# stale <n>: the first n downloads of Release.gpg get a real signature, by the pinned key, of an older Release.
+stale() {
+  build_repo "$S/attacker.asc" 99.0.0 "" detached; pin "$ATK_FPR"
+  printf 'Origin: Mock\nSuite: older\n' | gpg -q --batch -u "$ATK_FPR" --detach-sign -o "$S/www/stale.gpg" 2>/dev/null
+  echo "$1" > "$S/www/stale"
+}
+stale 2
+run "matches on the third try, installs" installed "installed Claude Desktop 99.0.0"
+stale 3
+run "never matches in three tries, refused" refused "Release.gpg signature check failed (3 tries"
+[ "$(cat "$S/www/stale")" = 0 ] || { echo "FAIL: expected exactly 3 downloads of Release.gpg" >&2; failed=$((failed + 1)); }
 
 echo "== no fallback on other HTTP errors, and only with both files"
 build_repo "$S/attacker.asc" 99.0.0 "" detached
