@@ -114,8 +114,8 @@ fetch_release() {
       # The verify functions run here with set -e off (inside if/||), so every step in them needs its own || die.
       if ! why=$( (verify_inrelease "$work/InRelease" "$work/Release") 2>&1 ); then
         why=${why##*error: }
-        echo "warning: $why; trying Release.gpg" >&2
         why2=$( (fetch_detached_release "$work") 2>&1 ) || die "$why; Release.gpg: ${why2##*error: }"
+        echo "note: $why, so Release.gpg was checked instead: valid, signed by Anthropic's key" >&2
       fi ;;
     22:404) fetch_detached_release "$work" ;;
     *) die "could not download InRelease (HTTP $http, curl exit $rc)" ;;

@@ -4,8 +4,15 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- The guide says to log out or reboot once if Claude is missing from the menu or tray on Cinnamon right after installing ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)).
+
+### Changed
+- While Anthropic's `InRelease` file has a broken signature, `install` and `update` now say that `Release.gpg` was checked instead and is valid. The old line, "warning: InRelease signature check failed; trying Release.gpg", read like a failure although the update was verified ([#57](https://github.com/ajithakdev/claude-desktop-rpm/pull/57)).
+
 ### Fixed
 - `install` and `update` could stop with "Release.gpg signature check failed" when they ran while Anthropic was publishing, because `Release` and `Release.gpg` are uploaded one after the other. The script now fetches the pair up to 3 times, each time with the full signature check, and then says to try again in a few minutes ([#40](https://github.com/ajithakdev/claude-desktop-rpm/issues/40)).
+- The README no longer says that Anthropic has announced support for other distributions; its docs list only Debian-based ones.
 
 ## [1.5.0] - 2026-12-24
 

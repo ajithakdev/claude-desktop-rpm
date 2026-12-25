@@ -143,7 +143,7 @@ done
 
 echo "== a bad InRelease falls back to Release.gpg, which must verify on its own"
 build_repo "$S/attacker.asc" 99.0.0 badsig; pin "$ATK_FPR"
-run "bad InRelease, good Release.gpg installs" installed "InRelease signature check failed; trying Release.gpg"
+run "bad InRelease, good Release.gpg installs" installed "note: InRelease signature check failed, so Release.gpg was checked instead: valid"
 build_repo "$S/attacker.asc" 99.0.0 badsig
 sed -i 's/^Origin: Mock/Origin: Mocc/' "$S/www/dists/stable/Release"
 run "bad InRelease and bad Release.gpg refused" refused "InRelease signature check failed; Release.gpg: Release.gpg signature check failed"
