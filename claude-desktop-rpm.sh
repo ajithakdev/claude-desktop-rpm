@@ -449,6 +449,8 @@ shortcuts_fix() {
   esac
 }
 
+COWORK_ARM_MESSAGE="Cowork is not supported on aarch64 yet (see #4)"
+
 cmd_doctor() {
   local bad=0
   # probe "ok text" "problem" "fix" command...
@@ -488,18 +490,22 @@ cmd_doctor() {
   probe "links open your browser as itself" "a browser Claude starts poses as Claude (wrong dock icon, sign-in stalls)" \
     "$0 links" our_link_shim
 
-  echo "Cowork"
-  probe "/dev/kvm" "/dev/kvm missing" "turn on SVM or VT-x in your BIOS" test -e /dev/kvm
-  probe "in the kvm group" "not in the kvm group" "$0 cowork, then log out and in" in_kvm_group
-  probe "/dev/vhost-vsock" "vhost_vsock not loaded" "$0 cowork" test -e /dev/vhost-vsock
-  probe "QEMU" "QEMU missing" "$0 cowork" command -v qemu-system-x86_64
-  if [ "$DISTRO" = suse ] && [ "$(ovmf_state /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_VARS.fd)" = taken ]; then
-    probe "UEFI firmware ($OVMF_PKG)" "/usr/share/OVMF has firmware files cowork didn't set up, so it leaves them alone (Cowork may still work with them)" \
-      "if Cowork doesn't start, check those files; to use openSUSE's firmware instead, move them aside and run $0 cowork" packaged_ovmf
+  if [ "$ARCH" = arm64 ]; then
+    echo "$COWORK_ARM_MESSAGE"
   else
-    probe "UEFI firmware ($OVMF_PKG)" "$OVMF_PKG firmware missing or its link was changed" "$0 cowork" packaged_ovmf
+    echo "Cowork"
+    probe "/dev/kvm" "/dev/kvm missing" "turn on SVM or VT-x in your BIOS" test -e /dev/kvm
+    probe "in the kvm group" "not in the kvm group" "$0 cowork, then log out and in" in_kvm_group
+    probe "/dev/vhost-vsock" "vhost_vsock not loaded" "$0 cowork" test -e /dev/vhost-vsock
+    probe "QEMU" "QEMU missing" "$0 cowork" command -v qemu-system-x86_64
+    if [ "$DISTRO" = suse ] && [ "$(ovmf_state /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_VARS.fd)" = taken ]; then
+      probe "UEFI firmware ($OVMF_PKG)" "/usr/share/OVMF has firmware files cowork didn't set up, so it leaves them alone (Cowork may still work with them)" \
+        "if Cowork doesn't start, check those files; to use openSUSE's firmware instead, move them aside and run $0 cowork" packaged_ovmf
+    else
+      probe "UEFI firmware ($OVMF_PKG)" "$OVMF_PKG firmware missing or its link was changed" "$0 cowork" packaged_ovmf
+    fi
+    probe "virtiofsd" "virtiofsd missing" "$0 cowork" has_virtiofsd
   fi
-  probe "virtiofsd" "virtiofsd missing" "$0 cowork" has_virtiofsd
 
   if [ $bad = 0 ]; then echo "All good."; else echo "Fix the warnings above, then restart Claude."; fi
 }
@@ -594,6 +600,7 @@ cmd_links() {
 }
 
 cmd_cowork() {
+  [ "$ARCH" != arm64 ] || die "$COWORK_ARM_MESSAGE"
   # Cowork runs tasks in a QEMU/KVM VM. The app looks for firmware at
   # /usr/share/OVMF/OVMF_CODE.fd, which Fedora's edk2-ovmf already ships. openSUSE's
   # qemu-ovmf-x86_64 puts its firmware in /usr/share/qemu and doesn't use /usr/share/OVMF,
