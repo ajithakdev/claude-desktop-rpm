@@ -4,6 +4,8 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-25
+
 ### Added
 - The guide says to log out or reboot once if Claude is missing from the menu or tray on Cinnamon right after installing ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)).
 
@@ -148,7 +150,8 @@ Security release (#7). To upgrade from 1.1.0, download the new script and run `.
 ### Changed
 - Renamed from claude-desktop-fedora. The script is now `claude-desktop-rpm.sh`.
 
-[Unreleased]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.3.1...v1.4.0
