@@ -6,6 +6,9 @@
 # verifies it, and unpacks it into ~/.local. No Anthropic files are redistributed.
 set -euo pipefail
 
+# This script's own version. The release commit sets it to match CHANGELOG.md; tests/guidelines.sh checks.
+VERSION=1.5.1
+
 REPO=https://downloads.claude.ai/claude-desktop/apt/stable
 KEY_URL=https://downloads.claude.ai/claude-desktop/key.asc
 KEY_FPR=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
@@ -531,12 +534,12 @@ cmd_report() {
   echo
   echo "<!-- Paths, emails, IDs and URL queries are scrubbed. The log can still name your plugins and MCP servers: read it before you post. -->"
   echo '```text'
-  # shellcheck disable=SC1091 # the running system's file
+  # shellcheck source=/dev/null # the running system's file
   echo "OS:         $( (. /etc/os-release; echo "$PRETTY_NAME ($ID $VERSION_ID${VARIANT_ID:+, $VARIANT_ID})") 2>/dev/null || echo unknown)"
   echo "Kernel:     $(uname -r) $(uname -m)"
   echo "Desktop:    ${XDG_CURRENT_DESKTOP:-unknown} on ${XDG_SESSION_TYPE:-unknown}"
   echo "Packages:   $(for p in rpm-ostree dnf zypper; do command -v "$p" >/dev/null && printf '%s ' "$p"; done)"
-  echo "Script:     sha256 $(sha256sum < "${BASH_SOURCE[0]}" | cut -c1-16)"
+  echo "Script:     $VERSION, sha256 $(sha256sum < "${BASH_SOURCE[0]}" | cut -c1-16)"
   echo "App:        $(installed_version), $(cmd_auto_update)"
   echo "Browser:    $(xdg-settings get default-web-browser 2>/dev/null || echo unknown)"
   echo "Narrowed PATH: $narrowed"
@@ -701,6 +704,6 @@ case "${1:-}" in
   profile)        cmd_profile "${2:-}" "${3:-}" ;;
   uninstall)      cmd_uninstall ;;
   self-update)    cmd_self_update ;;
-  version)        echo "installed: $(installed_version)" ;;
+  version)        echo "claude-desktop-rpm $VERSION"; echo "installed: $(installed_version)" ;;
   *) echo "usage: $0 {install|update [--force]|auto-update [on|off]|doctor [--report]|cowork|links|profile [add|remove NAME]|self-update|uninstall|version}"; exit 1 ;;
 esac
