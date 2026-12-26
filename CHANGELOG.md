@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Added
+- `version` prints the script's own version on a new first line, above the `installed:` line, and `doctor --report` shows it next to the script's checksum ([#43](https://github.com/ajithakdev/claude-desktop-rpm/issues/43)).
+
 ## [1.5.1] - 2026-12-25
 
 ### Added

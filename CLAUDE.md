@@ -7,5 +7,5 @@ Every link and how-to is in [RESOURCES-AND-GUIDE.md](RESOURCES-AND-GUIDE.md).
 - Extend `tests/e2e.sh` and `docs/TESTING.md` with every new command.
 - Review PRs with [docs/REVIEW.md](docs/REVIEW.md): the full check table for outside contributors, the Pre-merge checklist for all.
 - Never weaken the verification checks; see SECURITY.md. Every new check gets a tampered case in `tests/mock-repo.sh`.
-- Add a CHANGELOG line under Unreleased with every user-visible change. Release: commit `chore: release vX.Y.Z` on main and push the tag; `.github/workflows/release.yml` tests and publishes (script + SHA256SUMS + CHANGELOG notes). Don't run `gh release create` by hand.
+- Add a CHANGELOG line under Unreleased with every user-visible change. Release: set `VERSION` in the script to match the new CHANGELOG section, commit `chore: release vX.Y.Z` on main and push the tag; `.github/workflows/release.yml` tests and publishes (script + SHA256SUMS + CHANGELOG notes). Don't run `gh release create` by hand.
 - Attribution lives only in the README Credits section; keep it out of commits, PRs and code.

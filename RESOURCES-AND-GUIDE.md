@@ -65,6 +65,7 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | Install dependencies | `sudo dnf install curl gnupg2 binutils tar` (openSUSE: `sudo zypper install curl gpg2 gawk binutils tar`) |
 | Force reinstall | `claude-desktop-rpm update --force` |
 | Update the script itself | `claude-desktop-rpm self-update` (the daily timer only updates the app) |
+| See the script's and the app's version | `claude-desktop-rpm version` |
 | Auto-update on, off, state | `claude-desktop-rpm auto-update on`, `off`, or no argument |
 | See the next update check | `systemctl --user list-timers claude-desktop-rpm-update.timer` |
 | Update log | `journalctl --user -u claude-desktop-rpm-update` |
@@ -76,7 +77,7 @@ Every link for the Claude Desktop Fedora installer, what it is for, and how to r
 | Manual checklist | [docs/TESTING.md](docs/TESTING.md) |
 | Upstream canary | `.github/workflows/canary.yml` runs the script's own repository checks against Anthropic's live repo every 3 hours. A new or changed failure sends a high-priority ntfy push (topic in the `NTFY_TOPIC` secret) and opens or comments on an issue labelled `canary`; the next passing run closes it. Run it now: `gh workflow run canary.yml`, or Actions > Canary > Run workflow. Test the phone push only: `gh workflow run canary.yml -f test_alert=true` (or tick "test_alert" in Run workflow). Locally: `.github/scripts/canary.sh /tmp/report.txt` |
 | Review a PR | [docs/REVIEW.md](docs/REVIEW.md): check table with evidence for outside PRs, then the Pre-merge checklist comment |
-| Release | Tick docs/TESTING.md. Move Unreleased in CHANGELOG.md to `## [X.Y.Z] - date`, commit `chore: release vX.Y.Z` on main, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow reruns every check, then publishes the release with the script, `SHA256SUMS` and that CHANGELOG section as notes |
+| Release | Tick docs/TESTING.md. Move Unreleased in CHANGELOG.md to `## [X.Y.Z] - date`, set `VERSION=X.Y.Z` in `claude-desktop-rpm.sh`, commit `chore: release vX.Y.Z` on main, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The Release workflow reruns every check, then publishes the release with the script, `SHA256SUMS` and that CHANGELOG section as notes |
 | Versions | Patch for fixes (security fixes ship the same day), minor for new commands or features |
 
 ## Behind a proxy or a strict firewall

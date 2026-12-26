@@ -60,7 +60,9 @@ gpgconf --kill gpg-agent 2>/dev/null || true; unset GNUPGHOME
 
 echo "== update when current"
 check "no re-download when current" grep -q "already up to date" <<< "$("$SCRIPT" update)"
-check "version command" grep -q "installed: $v" <<< "$("$SCRIPT" version)"
+own=$(sed -n 's/^VERSION=//p' "$SCRIPT")
+check "version prints the script's version, then the app's" \
+  test "$("$SCRIPT" version)" = "claude-desktop-rpm $own"$'\n'"installed: $v"
 echo 999.0.0 > "$P/lib/claude-desktop/.deb-version"
 check "refuses to downgrade" grep -q "older than the installed 999.0.0" <<< "$("$SCRIPT" update 2>&1 || true)"
 echo "$v" > "$P/lib/claude-desktop/.deb-version"
@@ -278,6 +280,8 @@ has() { local text=$1; shift; for w in "$@"; do [[ $text == *"$w"* ]] || return 
 report=$("$SCRIPT" doctor --report)
 check "doctor --report is one <details> block with the system and the checks" \
   has "$report" "<details>" "OS: " "Narrowed PATH:" "Claude Desktop" "Cowork" "</details>"
+check "doctor --report shows the script's version and checksum" \
+  has "$report" "Script:     $own, sha256 $(sha256sum < "$SCRIPT" | cut -c1-16)"
 check "doctor --report never prints the home path" bash -c "! grep -qF '$HOME'" <<< "$report"
 scrubbed=$(echo "open $HOME/x for a.b@example.com id 123e4567-e89b-12d3-a456-426614174000 tok abcdefghijklmnopqrstuvwxyz0123456789 url /login?code=s3cret&state=x end /var/home/$(id -un)/y accessToken=abc12 https://claude.ai/cb#tok=zz" |
   bash -c 'source "$1"; redact' _ "$SCRIPT")
