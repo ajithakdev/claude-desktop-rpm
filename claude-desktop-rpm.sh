@@ -534,7 +534,7 @@ cmd_report() {
   echo
   echo "<!-- Paths, emails, IDs and URL queries are scrubbed. The log can still name your plugins and MCP servers: read it before you post. -->"
   echo '```text'
-  # shellcheck disable=SC1091 # the running system's file
+  # shellcheck source=/dev/null # the running system's file
   echo "OS:         $( (. /etc/os-release; echo "$PRETTY_NAME ($ID $VERSION_ID${VARIANT_ID:+, $VARIANT_ID})") 2>/dev/null || echo unknown)"
   echo "Kernel:     $(uname -r) $(uname -m)"
   echo "Desktop:    ${XDG_CURRENT_DESKTOP:-unknown} on ${XDG_SESSION_TYPE:-unknown}"
