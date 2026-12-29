@@ -86,7 +86,7 @@ Tested on Fedora 44 and 45 Workstation (GNOME, x86_64), and from install to unin
 | `links` | Put a small `xdg-open` in `/usr/local/bin` (uses sudo), so a browser Claude starts does not pose as Claude and sign-in completes. |
 | `profile add NAME`, `remove NAME` | A second account, open side by side: adds "Claude (NAME)" to the app menu with its own sign-in and chats. `profile` alone lists them. |
 | `self-update` | Replace the script with the latest release, after checking it against that release's `SHA256SUMS`. The daily timer updates the app, not the script. |
-| `version` | Print the installed version. |
+| `version` | Print this script's version and the installed Claude Desktop version. |
 | `uninstall` | Remove everything it added. Chats and sign-in stay. |
 
 ## What it changes on your system
