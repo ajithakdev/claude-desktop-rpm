@@ -267,7 +267,7 @@ write_completion() {
   cat > "$COMPLETION_FILE" <<'EOF_COMPLETION'
 # Written by claude-desktop-rpm.
 _claude_desktop_rpm() {
-  local words=
+  local words='' IFS=$' \t\n'
   case "$COMP_CWORD ${COMP_WORDS[*]:1:COMP_CWORD-1}" in
     "1 ")               words="install update auto-update doctor cowork links profile self-update uninstall version" ;;
     "2 update")         words="--force" ;;

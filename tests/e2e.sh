@@ -50,6 +50,9 @@ offers "--force" update ''
 offers "--report" doctor ''
 offers "" version ''
 offers "" profile add ''
+check "Tab works with the cursor before other words and with another IFS" test "on off" = "$(bash -c '
+  source "$1"; IFS=:; COMP_WORDS=(claude-desktop-rpm auto-update "" extra); COMP_CWORD=2; _claude_desktop_rpm; IFS=" "; echo "${COMPREPLY[*]}"' \
+  _ "$P/share/bash-completion/completions/claude-desktop-rpm")"
 check "file names still complete, as in 'doctor --report > file'" bash -c 'source "$1"; [[ $(complete -p claude-desktop-rpm) == *"-o default"* ]]' _ "$P/share/bash-completion/completions/claude-desktop-rpm"
 
 echo "== signature must come from the pinned key"
