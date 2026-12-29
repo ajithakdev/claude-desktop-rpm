@@ -167,12 +167,11 @@ write_launcher() {
   # inherits it. A Chromium started that way (a link Claude opens) takes Claude's app id, so its
   # windows sit under Claude's dock icon, and "make default browser" makes Claude the default.
   mkdir -p "$SHIM_DIR"
-  cat > "$SHIM_DIR/xdg-open" <<SHIM
+  cat > "$SHIM_DIR/xdg-open" <<'SHIM'
 #!/bin/sh
 # Written by claude-desktop-rpm. Opens links from Claude without Claude's CHROME_DESKTOP.
-unset CHROME_DESKTOP
-PATH=\${PATH#"$SHIM_DIR:"}
-exec xdg-open "\$@"
+case "${CHROME_DESKTOP:-}" in com.anthropic.Claude*.desktop) unset CHROME_DESKTOP ;; esac
+exec /usr/bin/xdg-open "$@" # by full path: a PATH lookup can find this file again and loop
 SHIM
   chmod +x "$SHIM_DIR/xdg-open"
   rm -f "$BIN_DIR/claude-desktop" # new inode, so a launcher that is running right now is not rewritten under it

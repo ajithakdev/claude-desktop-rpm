@@ -89,19 +89,29 @@ echo "== links Claude opens drop CHROME_DESKTOP"
 printf '#!/bin/sh\ncommand -v xdg-open\n' > "$P/lib/claude-desktop/claude-desktop"
 check "launcher puts the shim first on PATH" test "$("$P/bin/claude-desktop")" = "$P/lib/claude-desktop-rpm/xdg-open"
 # shellcheck disable=SC2016
-printf '#!/bin/sh\necho "open=$* desktop=${CHROME_DESKTOP:-}"\n' > "$fake/xdg-open"; chmod +x "$fake/xdg-open"
-got=$(CHROME_DESKTOP=com.anthropic.Claude.desktop PATH="$P/lib/claude-desktop-rpm:$fake:$PATH" "$P/lib/claude-desktop-rpm/xdg-open" https://x)
-check "shim opens the link without CHROME_DESKTOP (got '$got')" test "$got" = "open=https://x desktop="
+printf '#!/bin/sh\necho "args=$# open=$* desktop=${CHROME_DESKTOP:-}"\n' > "$fake/xdg-open"; chmod +x "$fake/xdg-open"
+shim=$P/lib/claude-desktop-rpm
+sed -i "s|/usr/bin/xdg-open|$fake/xdg-open|" "$shim/xdg-open"
+mkdir "$fake/front"
+# Tools such as fnm put their folder in front of the shim's, and a shim that looks xdg-open up on PATH then finds itself.
+for path in "$shim:$fake" "$fake/front:$shim:$fake" "$shim:$fake/front:$shim:$fake"; do
+  for d in com.anthropic.Claude.desktop com.anthropic.Claude-work.desktop; do
+    got=$(CHROME_DESKTOP=$d PATH="$path:$PATH" timeout 5 "$shim/xdg-open" "https://x y" || echo "exit $?")
+    check "shim opens the link once, without $d, with PATH=${path//$P/} (got '$got')" test "$got" = "args=1 open=https://x y desktop="
+  done
+done
+got=$(CHROME_DESKTOP=chromium-browser.desktop "$shim/xdg-open" https://x)
+check "shim keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "args=1 open=https://x desktop=chromium-browser.desktop"
 
 echo "== links: the /usr/local/bin xdg-open drops only Claude's CHROME_DESKTOP"
 # Newer app builds keep only root-owned folders on PATH; cmd_links installs this one there.
 bash -c 'source "$1"; link_shim' _ "$SCRIPT" | sed "s|/usr/bin/xdg-open|$fake/xdg-open|" > "$fake/root-shim"
 for d in com.anthropic.Claude.desktop com.anthropic.Claude-work.desktop; do
   got=$(CHROME_DESKTOP=$d sh "$fake/root-shim" "https://x y")
-  check "drops $d (got '$got')" test "$got" = "open=https://x y desktop="
+  check "drops $d (got '$got')" test "$got" = "args=1 open=https://x y desktop="
 done
 got=$(CHROME_DESKTOP=chromium-browser.desktop sh "$fake/root-shim" https://x)
-check "keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "open=https://x desktop=chromium-browser.desktop"
+check "keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "args=1 open=https://x desktop=chromium-browser.desktop"
 # shellcheck disable=SC2016 # the bash -c snippet expands its own $1
 check "links runs sudo only for that one file" \
   bash -c 'test "$(sed -n "/^cmd_links() {/,/^}/p" "$1" | grep -E "^\s*sudo " | sed "s/^\s*//")" = "sudo install -D -m 755 \"\$tmp\" /usr/local/bin/xdg-open"' _ "$SCRIPT"
