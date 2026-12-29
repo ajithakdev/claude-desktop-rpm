@@ -88,8 +88,14 @@ printf '#!/bin/sh\ncommand -v xdg-open\n' > "$P/lib/claude-desktop/claude-deskto
 check "launcher puts the shim first on PATH" test "$("$P/bin/claude-desktop")" = "$P/lib/claude-desktop-rpm/xdg-open"
 # shellcheck disable=SC2016
 printf '#!/bin/sh\necho "open=$* desktop=${CHROME_DESKTOP:-}"\n' > "$fake/xdg-open"; chmod +x "$fake/xdg-open"
-got=$(CHROME_DESKTOP=com.anthropic.Claude.desktop PATH="$P/lib/claude-desktop-rpm:$fake:$PATH" "$P/lib/claude-desktop-rpm/xdg-open" https://x)
-check "shim opens the link without CHROME_DESKTOP (got '$got')" test "$got" = "open=https://x desktop="
+shim=$P/lib/claude-desktop-rpm
+sed -i "s|/usr/bin/xdg-open|$fake/xdg-open|" "$shim/xdg-open"
+mkdir "$fake/front"
+# Tools such as fnm put their folder in front of the shim's, and a shim that looks xdg-open up on PATH then finds itself.
+for path in "$shim:$fake" "$fake/front:$shim:$fake" "$shim:$fake/front:$shim:$fake"; do
+  got=$(CHROME_DESKTOP=com.anthropic.Claude.desktop PATH="$path:$PATH" timeout 5 "$shim/xdg-open" "https://x y" || echo "exit $?")
+  check "shim opens the link once, without CHROME_DESKTOP, with PATH=${path//$P/} (got '$got')" test "$got" = "open=https://x y desktop="
+done
 
 echo "== links: the /usr/local/bin xdg-open drops only Claude's CHROME_DESKTOP"
 # Newer app builds keep only root-owned folders on PATH; cmd_links installs this one there.

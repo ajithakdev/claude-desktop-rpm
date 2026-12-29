@@ -168,8 +168,7 @@ write_launcher() {
 #!/bin/sh
 # Written by claude-desktop-rpm. Opens links from Claude without Claude's CHROME_DESKTOP.
 unset CHROME_DESKTOP
-PATH=\${PATH#"$SHIM_DIR:"}
-exec xdg-open "\$@"
+exec /usr/bin/xdg-open "\$@" # by full path: a PATH lookup can find this file again and loop
 SHIM
   chmod +x "$SHIM_DIR/xdg-open"
   rm -f "$BIN_DIR/claude-desktop" # new inode, so a launcher that is running right now is not rewritten under it
