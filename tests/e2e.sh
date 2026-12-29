@@ -93,8 +93,10 @@ sed -i "s|/usr/bin/xdg-open|$fake/xdg-open|" "$shim/xdg-open"
 mkdir "$fake/front"
 # Tools such as fnm put their folder in front of the shim's, and a shim that looks xdg-open up on PATH then finds itself.
 for path in "$shim:$fake" "$fake/front:$shim:$fake" "$shim:$fake/front:$shim:$fake"; do
-  got=$(CHROME_DESKTOP=com.anthropic.Claude.desktop PATH="$path:$PATH" timeout 5 "$shim/xdg-open" "https://x y" || echo "exit $?")
-  check "shim opens the link once, without CHROME_DESKTOP, with PATH=${path//$P/} (got '$got')" test "$got" = "args=1 open=https://x y desktop="
+  for d in com.anthropic.Claude.desktop com.anthropic.Claude-work.desktop; do
+    got=$(CHROME_DESKTOP=$d PATH="$path:$PATH" timeout 5 "$shim/xdg-open" "https://x y" || echo "exit $?")
+    check "shim opens the link once, without $d, with PATH=${path//$P/} (got '$got')" test "$got" = "args=1 open=https://x y desktop="
+  done
 done
 got=$(CHROME_DESKTOP=chromium-browser.desktop "$shim/xdg-open" https://x)
 check "shim keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "args=1 open=https://x desktop=chromium-browser.desktop"
