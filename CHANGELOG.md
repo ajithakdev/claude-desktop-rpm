@@ -4,6 +4,9 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+### Fixed
+- A link opened from Claude could hang and keep a CPU core busy when another folder came before the script's own on `PATH`, as with `fnm`. The script's `xdg-open` then kept starting itself; it now calls `/usr/bin/xdg-open` directly. To get it right away, run `claude-desktop-rpm self-update`, quit Claude, then run `claude-desktop-rpm update --force`; after `self-update` alone it comes with the next Claude Desktop version ([#66](https://github.com/ajithakdev/claude-desktop-rpm/issues/66)).
+
 ## [1.5.1] - 2026-12-25
 
 ### Added
