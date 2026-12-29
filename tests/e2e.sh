@@ -35,7 +35,7 @@ check "search provider runs from the install" grep -q "gjs -m $P/lib/claude-desk
 echo "== tab completion"
 # complete_words word...: what Tab offers for these words; the last one is being typed.
 complete_words() {
-  bash -c 'source "$1"; shift; COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1)); _claude_desktop_rpm; echo "${COMPREPLY[*]}"' \
+  PATH="$P/bin:$PATH" bash -c 'source "$1"; shift; COMP_WORDS=("$@"); COMP_CWORD=$(($# - 1)); _claude_desktop_rpm; echo "${COMPREPLY[*]}"' \
     _ "$P/share/bash-completion/completions/claude-desktop-rpm" claude-desktop-rpm "$@"
 }
 offers() { local want=$1 got; shift; got=$(complete_words "$@"); check "Tab after '$*' offers '$want' (got '$got')" test "$got" = "$want"; }
@@ -44,9 +44,11 @@ check "Tab offers every command in the usage line" \
   test "$(complete_words '' | tr ' ' '\n' | sort)" = "$(xargs -n1 <<< "$usage" | sort)"
 offers "update uninstall" u
 offers "on off" auto-update ''
-offers "add remove" profile ''
+offers "add remove list" profile ''
 offers "remove" profile r
-offers "" doctor ''
+offers "--force" update ''
+offers "--report" doctor ''
+offers "" version ''
 offers "" profile add ''
 check "file names still complete, as in 'doctor --report > file'" bash -c 'source "$1"; [[ $(complete -p claude-desktop-rpm) == *"-o default"* ]]' _ "$P/share/bash-completion/completions/claude-desktop-rpm"
 
@@ -150,6 +152,10 @@ check "profile menu entry" grep -q '^Name=Claude (work)$' "$e"
 check "every Exec passes --profile" test "$(grep -c "^Exec=$P/bin/claude-desktop --profile work" "$e")" = "$(grep -c '^Exec=' "$e")"
 check "default entry keeps the claude:// handler" bash -c "! grep -q MimeType '$e'"
 check "profile list" test "$("$SCRIPT" profile list)" = work
+touch "$P/share/applications/com.anthropic.Claude-\$(touch pwned).desktop" # must be neither offered nor run
+(cd "$fake" && offers "work" profile remove '')
+check "Tab does not run a profile entry's file name" test ! -e "$fake/pwned"
+rm "$P/share/applications/com.anthropic.Claude-\$(touch pwned).desktop"
 check "bad profile name rejected" bash -c "! '$SCRIPT' profile add ../x 2>/dev/null"
 check "remove of a missing profile fails" bash -c "! '$SCRIPT' profile remove nope 2>/dev/null"
 # shellcheck disable=SC2016 # the stub expands $* when it runs

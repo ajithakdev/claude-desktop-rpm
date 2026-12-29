@@ -268,10 +268,14 @@ write_completion() {
 # Written by claude-desktop-rpm.
 _claude_desktop_rpm() {
   local words=
-  case "$COMP_CWORD ${COMP_WORDS[1]:-}" in
-    1\ *)           words="install update auto-update doctor cowork links profile self-update uninstall version" ;;
-    "2 auto-update") words="on off" ;;
-    "2 profile")     words="add remove" ;;
+  case "$COMP_CWORD ${COMP_WORDS[*]:1:COMP_CWORD-1}" in
+    "1 ")               words="install update auto-update doctor cowork links profile self-update uninstall version" ;;
+    "2 update")         words="--force" ;;
+    "2 auto-update")    words="on off" ;;
+    "2 doctor")         words="--report" ;;
+    "2 profile")        words="add remove list" ;;
+    # compgen -W expands its words, so let nothing but real profile names through.
+    "3 profile remove") words=$(claude-desktop-rpm profile list 2>/dev/null | grep -x '[a-z0-9-]*') ;;
   esac
   mapfile -t COMPREPLY < <(compgen -W "$words" -- "${COMP_WORDS[COMP_CWORD]}")
 }

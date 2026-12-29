@@ -42,7 +42,7 @@ tests/sandbox.sh   # needs podman; SKIP_COWORK=1 skips the QEMU download
 - [ ] the app, version file, launcher, menu entry, `claude://` handler, icons, search provider and the script's own copy are in place
 - [ ] `update` does nothing when the version is current
 - [ ] `version` prints the script's own version, then the installed Claude Desktop version
-- [ ] Tab completion offers every command in the usage line, `on` and `off` after `auto-update`, and `add` and `remove` after `profile`; file names still complete; `update` adds the completion file to an install that has none, and goes on when it cannot write it
+- [ ] Tab completion offers every command in the usage line, `--force` after `update`, `on` and `off` after `auto-update`, `--report` after `doctor`, `add`, `remove` and `list` after `profile`, and your profiles after `profile remove`; it never runs anything in a file name; file names still complete; `update` adds the completion file to an install that has none, and goes on when it cannot write it
 - [ ] the launcher sets `GTK_THEME=Adwaita:dark` when GNOME's style is dark, leaves it unset when light, and keeps a `GTK_THEME` you set yourself
 - [ ] the launcher adds `--disable-features=GlobalShortcutsPortal` on GNOME only
 - [ ] the launcher adds `--password-store=gnome-libsecret` everywhere but KDE (`XDG_CURRENT_DESKTOP`, or `KDE_FULL_SESSION` when that is empty), also when neither is set, and never next to a `--password-store` you pass

@@ -5,7 +5,7 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 ## [Unreleased]
 
 ### Added
-- Tab completion in Bash: `claude-desktop-rpm <Tab>` lists the commands, and `on`/`off` or `add`/`remove` after `auto-update` or `profile`. `install` and `update` write it and `uninstall` removes it ([#16](https://github.com/ajithakdev/claude-desktop-rpm/issues/16)).
+- Tab completion in Bash: `claude-desktop-rpm <Tab>` lists the commands, what each one takes (such as `update --force` or `doctor --report`), and your own profiles after `profile remove`. `install` and `update` write it and `uninstall` removes it ([#16](https://github.com/ajithakdev/claude-desktop-rpm/issues/16)).
 - `version` prints the script's own version on a new first line, above the `installed:` line, and `doctor --report` shows it next to the script's checksum ([#43](https://github.com/ajithakdev/claude-desktop-rpm/issues/43)).
 
 ### Fixed
