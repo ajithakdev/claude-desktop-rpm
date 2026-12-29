@@ -449,7 +449,7 @@ shortcuts_fix() {
   esac
 }
 
-COWORK_ARM_MESSAGE="Cowork is not supported on aarch64 yet (see #4)"
+COWORK_ARM_MESSAGE="Cowork is not supported on aarch64 yet: github.com/ajithakdev/claude-desktop-rpm/issues/4"
 
 cmd_doctor() {
   local bad=0

@@ -209,10 +209,10 @@ printf '#!/bin/sh\necho "unexpected sudo" >&2\nexit 1\n' > "$arm/sudo"
 chmod +x "$arm/uname" "$arm/sudo"
 if out=$(PATH=$arm:$PATH "$SCRIPT" cowork 2>&1); then fail "cowork succeeded on aarch64"; fi
 check "cowork on aarch64 gives one error pointing to #4" \
-  test "$out" = "error: Cowork is not supported on aarch64 yet (see #4)"
+  test "$out" = "error: Cowork is not supported on aarch64 yet: github.com/ajithakdev/claude-desktop-rpm/issues/4"
 d=$(PATH=$arm:$PATH "$SCRIPT" doctor 2>&1)
 check "doctor on aarch64 explains why Cowork is unavailable" grep -q "not supported on aarch64 yet" <<< "$d"
-check "doctor on aarch64 skips the x86 checks" bash -c '! grep -Eq "QEMU|UEFI firmware|/dev/kvm" <<< "$1"' _ "$d"
+check "doctor on aarch64 skips the x86 checks" bash -c '! grep -Eq "QEMU|UEFI firmware|kvm|vsock|virtiofsd" <<< "$1"' _ "$d"
 
 echo "== cowork links only where nothing is, or relinks its own links"
 l=$o/links; mkdir -p "$l/dir"; : > "$l/fw"; : > "$l/other"; : > "$l/real"
