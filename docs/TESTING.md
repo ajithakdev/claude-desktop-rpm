@@ -19,7 +19,7 @@ tests/sandbox.sh   # needs podman; SKIP_COWORK=1 skips the QEMU download
 - [ ] the script refuses root and only contacts `downloads.claude.ai`, plus this repo's latest release for `self-update`
 - [ ] the license is MIT with an SPDX header; the README says Claude Desktop is proprietary, which plan each feature needs, links Anthropic's terms, says it isn't affiliated and discloses AI help
 - [ ] the docs have no em or en dashes, no exclusionary terms, US spelling, third-party names styled as their owners do, and sentence-case headings
-- [ ] every relative link and README anchor resolves, CHANGELOG has an Unreleased section, and the README covers every command and needed package (on both the `dnf` and `zypper` lines)
+- [ ] every relative link and README anchor resolves, CHANGELOG has an Unreleased section, the script's `VERSION` is the newest released version in CHANGELOG, and the README covers every command and needed package (on both the `dnf` and `zypper` lines)
 
 `tests/sandbox.sh` starts a fresh Fedora 44 container and works as a normal user with no sudo rights. It checks that:
 
@@ -41,18 +41,19 @@ tests/sandbox.sh   # needs podman; SKIP_COWORK=1 skips the QEMU download
 - [ ] `self-update` installs the latest release's script, it matches the published `SHA256SUMS`, and a second run changes nothing
 - [ ] the app, version file, launcher, menu entry, `claude://` handler, icons, search provider and the script's own copy are in place
 - [ ] `update` does nothing when the version is current
-- [ ] `version` prints the installed version
+- [ ] `version` prints the script's own version, then the installed Claude Desktop version
 - [ ] Tab completion offers every command in the usage line, `on` and `off` after `auto-update`, and `add` and `remove` after `profile`; file names still complete; `update` adds the completion file to an install that has none, and goes on when it cannot write it
 - [ ] the launcher sets `GTK_THEME=Adwaita:dark` when GNOME's style is dark, leaves it unset when light, and keeps a `GTK_THEME` you set yourself
 - [ ] the launcher adds `--disable-features=GlobalShortcutsPortal` on GNOME only
 - [ ] the launcher adds `--password-store=gnome-libsecret` everywhere but KDE (`XDG_CURRENT_DESKTOP`, or `KDE_FULL_SESSION` when that is empty), also when neither is set, and never next to a `--password-store` you pass
-- [ ] the launcher puts its `xdg-open` first on Claude's PATH, and that `xdg-open` opens links without `CHROME_DESKTOP`
+- [ ] the launcher puts its `xdg-open` first on Claude's PATH, and that `xdg-open` drops `CHROME_DESKTOP` for Claude only and opens the link once, wherever its folder is on PATH
 - [ ] the `/usr/local/bin/xdg-open` that `links` writes drops `CHROME_DESKTOP` for Claude and its profiles, keeps any other value, and `links` runs sudo only to install that one file
 - [ ] with Claude open, `update` refuses, `update --auto` stages the new version without touching the app, and does not download it twice
 - [ ] `apply-staged` waits while Claude is open, then installs the staged version and clears the stage
 - [ ] `doctor` runs, lists the GNOME search provider only on GNOME, and on COSMIC Wayland points Quick Entry at the tray icon instead of a GNOME or KDE portal; with a fake `busctl` first on PATH, on KDE (or with only `KDE_FULL_SESSION` set) it is ok when `org.kde.kwalletd6` is listed (running or activatable) and warns with the `--password-store=basic` hint when no KWallet is listed, and off KDE it keeps the Secret Service check
 - [ ] a Tumbleweed or Leap `os-release` picks zypper, anything else `dnf`; `cowork` links only where nothing is, or relinks its own links (even dangling ones), and leaves someone else's link (dangling or not), a real file or a folder alone; the two links are judged together, so with CODE ours and VARS missing or someone else's, `doctor` warns and there's no uninstall hint; `cowork` stops before sudo if `/usr/share/OVMF` isn't a plain folder (a file or any link); with sudo replaced by a recorder, `cowork` runs to the end on each, writes no links when both are already ours or someone else's, and stops before linking when the firmware is missing (the dry runs skip without `/dev/kvm`)
-- [ ] `doctor --report` is one `<details>` block with the system and the checks, never prints the home path, and its log part keeps only errors, warnings and sign-in steps with repeats collapsed; `redact` scrubs home paths, emails, UUIDs, tokens and URL queries
+- [ ] on aarch64 (a fake `uname`), `cowork` stops before sudo with one line that points to issue #4, and `doctor` and `doctor --report` say the same instead of the KVM, QEMU and firmware checks
+- [ ] `doctor --report` is one `<details>` block with the system, the script's version and checksum, and the checks, never prints the home path, and its log part keeps only errors, warnings and sign-in steps with repeats collapsed; `redact` scrubs home paths, emails, UUIDs, tokens and URL queries
 - [ ] `profile add` writes a menu entry whose every `Exec` passes `--profile`, without the `claude://` handler; `profile list` shows it; bad names and removing a missing profile fail
 - [ ] the launcher gives `--profile NAME` its own `--user-data-dir`, rejects bad names, sends `claude://` links to the profile opened last only while it is open, and back to default after a plain launch; `profile remove` refuses while the profile is open
 - [ ] `uninstall` removes the app, launcher, script copy, menu entry, `xdg-open` shim, profile entries, the last-profile file, the Tab completion file and search provider, and prints how to remove the openSUSE firmware links (checked only where those links exist)

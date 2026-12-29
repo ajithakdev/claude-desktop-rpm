@@ -6,6 +6,9 @@
 # verifies it, and unpacks it into ~/.local. No Anthropic files are redistributed.
 set -euo pipefail
 
+# This script's own version. The release commit sets it to match CHANGELOG.md; tests/guidelines.sh checks.
+VERSION=1.5.1
+
 REPO=https://downloads.claude.ai/claude-desktop/apt/stable
 KEY_URL=https://downloads.claude.ai/claude-desktop/key.asc
 KEY_FPR=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
@@ -165,12 +168,11 @@ write_launcher() {
   # inherits it. A Chromium started that way (a link Claude opens) takes Claude's app id, so its
   # windows sit under Claude's dock icon, and "make default browser" makes Claude the default.
   mkdir -p "$SHIM_DIR"
-  cat > "$SHIM_DIR/xdg-open" <<SHIM
+  cat > "$SHIM_DIR/xdg-open" <<'SHIM'
 #!/bin/sh
 # Written by claude-desktop-rpm. Opens links from Claude without Claude's CHROME_DESKTOP.
-unset CHROME_DESKTOP
-PATH=\${PATH#"$SHIM_DIR:"}
-exec xdg-open "\$@"
+case "${CHROME_DESKTOP:-}" in com.anthropic.Claude*.desktop) unset CHROME_DESKTOP ;; esac
+exec /usr/bin/xdg-open "$@" # by full path: a PATH lookup can find this file again and loop
 SHIM
   chmod +x "$SHIM_DIR/xdg-open"
   rm -f "$BIN_DIR/claude-desktop" # new inode, so a launcher that is running right now is not rewritten under it
@@ -469,6 +471,8 @@ shortcuts_fix() {
   esac
 }
 
+COWORK_ARM_MESSAGE="Cowork is not supported on aarch64 yet; see issue #4 in the claude-desktop-rpm repository on GitHub"
+
 cmd_doctor() {
   local bad=0
   # probe "ok text" "problem" "fix" command...
@@ -508,18 +512,22 @@ cmd_doctor() {
   probe "links open your browser as itself" "a browser Claude starts poses as Claude (wrong dock icon, sign-in stalls)" \
     "$0 links" our_link_shim
 
-  echo "Cowork"
-  probe "/dev/kvm" "/dev/kvm missing" "turn on SVM or VT-x in your BIOS" test -e /dev/kvm
-  probe "in the kvm group" "not in the kvm group" "$0 cowork, then log out and in" in_kvm_group
-  probe "/dev/vhost-vsock" "vhost_vsock not loaded" "$0 cowork" test -e /dev/vhost-vsock
-  probe "QEMU" "QEMU missing" "$0 cowork" command -v qemu-system-x86_64
-  if [ "$DISTRO" = suse ] && [ "$(ovmf_state /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_VARS.fd)" = taken ]; then
-    probe "UEFI firmware ($OVMF_PKG)" "/usr/share/OVMF has firmware files cowork didn't set up, so it leaves them alone (Cowork may still work with them)" \
-      "if Cowork doesn't start, check those files; to use openSUSE's firmware instead, move them aside and run $0 cowork" packaged_ovmf
+  if [ "$ARCH" = arm64 ]; then
+    echo "$COWORK_ARM_MESSAGE"
   else
-    probe "UEFI firmware ($OVMF_PKG)" "$OVMF_PKG firmware missing or its link was changed" "$0 cowork" packaged_ovmf
+    echo "Cowork"
+    probe "/dev/kvm" "/dev/kvm missing" "turn on SVM or VT-x in your BIOS" test -e /dev/kvm
+    probe "in the kvm group" "not in the kvm group" "$0 cowork, then log out and in" in_kvm_group
+    probe "/dev/vhost-vsock" "vhost_vsock not loaded" "$0 cowork" test -e /dev/vhost-vsock
+    probe "QEMU" "QEMU missing" "$0 cowork" command -v qemu-system-x86_64
+    if [ "$DISTRO" = suse ] && [ "$(ovmf_state /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_VARS.fd)" = taken ]; then
+      probe "UEFI firmware ($OVMF_PKG)" "/usr/share/OVMF has firmware files cowork didn't set up, so it leaves them alone (Cowork may still work with them)" \
+        "if Cowork doesn't start, check those files; to use openSUSE's firmware instead, move them aside and run $0 cowork" packaged_ovmf
+    else
+      probe "UEFI firmware ($OVMF_PKG)" "$OVMF_PKG firmware missing or its link was changed" "$0 cowork" packaged_ovmf
+    fi
+    probe "virtiofsd" "virtiofsd missing" "$0 cowork" has_virtiofsd
   fi
-  probe "virtiofsd" "virtiofsd missing" "$0 cowork" has_virtiofsd
 
   if [ $bad = 0 ]; then echo "All good."; else echo "Fix the warnings above, then restart Claude."; fi
 }
@@ -551,12 +559,12 @@ cmd_report() {
   echo
   echo "<!-- Paths, emails, IDs and URL queries are scrubbed. The log can still name your plugins and MCP servers: read it before you post. -->"
   echo '```text'
-  # shellcheck disable=SC1091 # the running system's file
+  # shellcheck source=/dev/null # the running system's file
   echo "OS:         $( (. /etc/os-release; echo "$PRETTY_NAME ($ID $VERSION_ID${VARIANT_ID:+, $VARIANT_ID})") 2>/dev/null || echo unknown)"
   echo "Kernel:     $(uname -r) $(uname -m)"
   echo "Desktop:    ${XDG_CURRENT_DESKTOP:-unknown} on ${XDG_SESSION_TYPE:-unknown}"
   echo "Packages:   $(for p in rpm-ostree dnf zypper; do command -v "$p" >/dev/null && printf '%s ' "$p"; done)"
-  echo "Script:     sha256 $(sha256sum < "${BASH_SOURCE[0]}" | cut -c1-16)"
+  echo "Script:     $VERSION, sha256 $(sha256sum < "${BASH_SOURCE[0]}" | cut -c1-16)"
   echo "App:        $(installed_version), $(cmd_auto_update)"
   echo "Browser:    $(xdg-settings get default-web-browser 2>/dev/null || echo unknown)"
   echo "Narrowed PATH: $narrowed"
@@ -614,6 +622,7 @@ cmd_links() {
 }
 
 cmd_cowork() {
+  [ "$ARCH" != arm64 ] || die "$COWORK_ARM_MESSAGE"
   # Cowork runs tasks in a QEMU/KVM VM. The app looks for firmware at
   # /usr/share/OVMF/OVMF_CODE.fd, which Fedora's edk2-ovmf already ships. openSUSE's
   # qemu-ovmf-x86_64 puts its firmware in /usr/share/qemu and doesn't use /usr/share/OVMF,
@@ -722,6 +731,6 @@ case "${1:-}" in
   profile)        cmd_profile "${2:-}" "${3:-}" ;;
   uninstall)      cmd_uninstall ;;
   self-update)    cmd_self_update ;;
-  version)        echo "installed: $(installed_version)" ;;
+  version)        echo "claude-desktop-rpm $VERSION"; echo "installed: $(installed_version)" ;;
   *) echo "usage: $0 {install|update [--force]|auto-update [on|off]|doctor [--report]|cowork|links|profile [add|remove NAME]|self-update|uninstall|version}"; exit 1 ;;
 esac

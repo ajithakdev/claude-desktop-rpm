@@ -100,6 +100,8 @@ print("\n".join(bad), file=sys.stderr)
 sys.exit(1 if bad else 0)
 EOF
 check "CHANGELOG has an Unreleased section" grep -q '^## \[Unreleased\]' CHANGELOG.md
+check "the script's VERSION is the newest released version in CHANGELOG" \
+  bash -c 'v=$(sed -nE "s/^## \[([0-9]+\.[0-9]+\.[0-9]+)\] - .*/\1/p" CHANGELOG.md | head -n 1); [ -n "$v" ] && grep -qxF "VERSION=$v" "$1"' _ "$SCRIPT"
 check "README install line lists every tool the script needs" \
   bash -c 'for p in curl gnupg2 binutils tar; do grep -q "^sudo dnf install .*\<$p\>" README.md || exit 1; done'
 check "README openSUSE install line lists the same tools" \

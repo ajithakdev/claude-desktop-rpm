@@ -80,11 +80,14 @@ echo "== update when current"
 check "no re-download when current" grep -q "already up to date" <<< "$("$SCRIPT" update)"
 rm "$P/share/bash-completion/completions/claude-desktop-rpm" # an install from before tab completion
 chmod 555 "$P/share/bash-completion/completions"
-check "update goes on when it cannot write the completion file" grep -q "already up to date" <<< "$("$P/bin/claude-desktop-rpm" update 2>/dev/null || true)"
+got=$("$P/bin/claude-desktop-rpm" update 2>/dev/null) || got="exit $?"
+check "update goes on when it cannot write the completion file" grep -q "already up to date" <<< "$got"
 chmod 755 "$P/share/bash-completion/completions"
 "$P/bin/claude-desktop-rpm" update >/dev/null
 check "update adds the completion file to an older install" test -f "$P/share/bash-completion/completions/claude-desktop-rpm"
-check "version command" grep -q "installed: $v" <<< "$("$SCRIPT" version)"
+own=$(sed -n 's/^VERSION=//p' "$SCRIPT")
+check "version prints the script's version, then the app's" \
+  test "$("$SCRIPT" version)" = "claude-desktop-rpm $own"$'\n'"installed: $v"
 echo 999.0.0 > "$P/lib/claude-desktop/.deb-version"
 check "refuses to downgrade" grep -q "older than the installed 999.0.0" <<< "$("$SCRIPT" update 2>&1 || true)"
 echo "$v" > "$P/lib/claude-desktop/.deb-version"
@@ -111,19 +114,29 @@ echo "== links Claude opens drop CHROME_DESKTOP"
 printf '#!/bin/sh\ncommand -v xdg-open\n' > "$P/lib/claude-desktop/claude-desktop"
 check "launcher puts the shim first on PATH" test "$("$P/bin/claude-desktop")" = "$P/lib/claude-desktop-rpm/xdg-open"
 # shellcheck disable=SC2016
-printf '#!/bin/sh\necho "open=$* desktop=${CHROME_DESKTOP:-}"\n' > "$fake/xdg-open"; chmod +x "$fake/xdg-open"
-got=$(CHROME_DESKTOP=com.anthropic.Claude.desktop PATH="$P/lib/claude-desktop-rpm:$fake:$PATH" "$P/lib/claude-desktop-rpm/xdg-open" https://x)
-check "shim opens the link without CHROME_DESKTOP (got '$got')" test "$got" = "open=https://x desktop="
+printf '#!/bin/sh\necho "args=$# open=$* desktop=${CHROME_DESKTOP:-}"\n' > "$fake/xdg-open"; chmod +x "$fake/xdg-open"
+shim=$P/lib/claude-desktop-rpm
+sed -i "s|/usr/bin/xdg-open|$fake/xdg-open|" "$shim/xdg-open"
+mkdir "$fake/front"
+# Tools such as fnm put their folder in front of the shim's, and a shim that looks xdg-open up on PATH then finds itself.
+for path in "$shim:$fake" "$fake/front:$shim:$fake" "$shim:$fake/front:$shim:$fake"; do
+  for d in com.anthropic.Claude.desktop com.anthropic.Claude-work.desktop; do
+    got=$(CHROME_DESKTOP=$d PATH="$path:$PATH" timeout 5 "$shim/xdg-open" "https://x y" || echo "exit $?")
+    check "shim opens the link once, without $d, with PATH=${path//$P/} (got '$got')" test "$got" = "args=1 open=https://x y desktop="
+  done
+done
+got=$(CHROME_DESKTOP=chromium-browser.desktop "$shim/xdg-open" https://x)
+check "shim keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "args=1 open=https://x desktop=chromium-browser.desktop"
 
 echo "== links: the /usr/local/bin xdg-open drops only Claude's CHROME_DESKTOP"
 # Newer app builds keep only root-owned folders on PATH; cmd_links installs this one there.
 bash -c 'source "$1"; link_shim' _ "$SCRIPT" | sed "s|/usr/bin/xdg-open|$fake/xdg-open|" > "$fake/root-shim"
 for d in com.anthropic.Claude.desktop com.anthropic.Claude-work.desktop; do
   got=$(CHROME_DESKTOP=$d sh "$fake/root-shim" "https://x y")
-  check "drops $d (got '$got')" test "$got" = "open=https://x y desktop="
+  check "drops $d (got '$got')" test "$got" = "args=1 open=https://x y desktop="
 done
 got=$(CHROME_DESKTOP=chromium-browser.desktop sh "$fake/root-shim" https://x)
-check "keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "open=https://x desktop=chromium-browser.desktop"
+check "keeps another program's CHROME_DESKTOP (got '$got')" test "$got" = "args=1 open=https://x desktop=chromium-browser.desktop"
 # shellcheck disable=SC2016 # the bash -c snippet expands its own $1
 check "links runs sudo only for that one file" \
   bash -c 'test "$(sed -n "/^cmd_links() {/,/^}/p" "$1" | grep -E "^\s*sudo " | sed "s/^\s*//")" = "sudo install -D -m 755 \"\$tmp\" /usr/local/bin/xdg-open"' _ "$SCRIPT"
@@ -226,6 +239,20 @@ check "two ID lines: the first one counts" test "$(distro_of "$o/two-ids")" = "f
 check "the missing-tools hint names zypper and gawk on Tumbleweed" \
   bash -c 'CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c "source \"\$1\"; need no-such-tool" _ "$2" 2>&1 | grep -q "sudo zypper install curl gpg2 gawk"' _ "$o/tw" "$SCRIPT"
 
+echo "== cowork on aarch64"
+arm=$o/arm; mkdir -p "$arm"
+printf '#!/bin/sh\necho aarch64\n' > "$arm/uname"
+printf '#!/bin/sh\necho "unexpected sudo" >&2\nexit 1\n' > "$arm/sudo"
+chmod +x "$arm/uname" "$arm/sudo"
+if out=$(PATH=$arm:$PATH "$SCRIPT" cowork 2>&1); then fail "cowork succeeded on aarch64"; fi
+check "cowork on aarch64 gives one error pointing to #4" \
+  test "$out" = "error: Cowork is not supported on aarch64 yet; see issue #4 in the claude-desktop-rpm repository on GitHub"
+d=$(PATH=$arm:$PATH "$SCRIPT" doctor 2>&1)
+check "doctor on aarch64 explains why Cowork is unavailable" grep -q "not supported on aarch64 yet" <<< "$d"
+check "doctor --report on aarch64 keeps the pointer to #4" \
+  grep -qF "${out#error: }" <<< "$(PATH=$arm:$PATH "$SCRIPT" doctor --report 2>&1)"
+check "doctor on aarch64 skips the x86 checks" bash -c '! grep -Eq "QEMU|UEFI firmware|kvm|vsock|virtiofsd" <<< "$1"' _ "$d"
+
 echo "== cowork links only where nothing is, or relinks its own links"
 l=$o/links; mkdir -p "$l/dir"; : > "$l/fw"; : > "$l/other"; : > "$l/real"
 ln -s "$l/gone" "$l/dangling"; ln -s "$l/fw" "$l/ours"; ln -s "$l/other" "$l/foreign"
@@ -269,7 +296,7 @@ check "a missing path is not blocked" not_blocked "$l/none"
 # Runs cowork with sudo replaced by a recorder, so nothing on this machine changes. An optional
 # third argument fixes what ovmf_state answers, so every branch runs whatever is on this host.
 cowork_dry() { # os-release, firmware dir, [ours|free|taken]
-  CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c 'source "$1"; SUSE_OVMF_CODE=$2/code.bin SUSE_OVMF_VARS=$2/vars.bin
+  CLAUDE_DESKTOP_OS_RELEASE=$1 bash -c 'source "$1"; ARCH=amd64; SUSE_OVMF_CODE=$2/code.bin SUSE_OVMF_VARS=$2/vars.bin
     st=$3; if [ -n "$st" ]; then ovmf_state() { echo "$st"; }; fi
     sudo() { echo "sudo $*"; }; cmd_cowork' _ "$SCRIPT" "$2" "${3:-}" 2>&1
 }
@@ -302,6 +329,8 @@ has() { local text=$1; shift; for w in "$@"; do [[ $text == *"$w"* ]] || return 
 report=$("$SCRIPT" doctor --report)
 check "doctor --report is one <details> block with the system and the checks" \
   has "$report" "<details>" "OS: " "Narrowed PATH:" "Claude Desktop" "Cowork" "</details>"
+check "doctor --report shows the script's version and checksum" \
+  has "$report" "Script:     $own, sha256 $(sha256sum < "$SCRIPT" | cut -c1-16)"
 check "doctor --report never prints the home path" bash -c "! grep -qF '$HOME'" <<< "$report"
 scrubbed=$(echo "open $HOME/x for a.b@example.com id 123e4567-e89b-12d3-a456-426614174000 tok abcdefghijklmnopqrstuvwxyz0123456789 url /login?code=s3cret&state=x end /var/home/$(id -un)/y accessToken=abc12 https://claude.ai/cb#tok=zz" |
   bash -c 'source "$1"; redact' _ "$SCRIPT")

@@ -27,6 +27,7 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           v=${VERSION#v}
+          grep -qxF "VERSION=$v" claude-desktop-rpm.sh || { echo "VERSION in claude-desktop-rpm.sh is not $v" >&2; exit 1; }
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $v" >&2; exit 1; }
           sha256sum claude-desktop-rpm.sh > SHA256SUMS
