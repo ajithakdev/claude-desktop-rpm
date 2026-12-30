@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # This script's own version. The release commit sets it to match CHANGELOG.md; tests/guidelines.sh checks.
-VERSION=1.5.1
+VERSION=1.6.0
 
 REPO=https://downloads.claude.ai/claude-desktop/apt/stable
 KEY_URL=https://downloads.claude.ai/claude-desktop/key.asc

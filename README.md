@@ -44,7 +44,7 @@ Run it as your normal user; it refuses to run as root. Open **Claude** from the 
 
 Two optional steps ask for sudo once each. `claude-desktop-rpm cowork` sets up the Cowork tab; log out and back in after it. `claude-desktop-rpm links` keeps sign-in working when your browser is Chromium, Chrome, Brave or Edge. If something looks off, run `claude-desktop-rpm doctor`; every warning comes with its fix.
 
-Tested on Fedora 44 and 45 Workstation (GNOME, x86_64), and from install to uninstall in fresh Fedora 44 and 45 containers. Reported working on KDE Plasma and Fedora Atomic ([#2](https://github.com/ajithakdev/claude-desktop-rpm/issues/2)) and on Cinnamon, where the menu entry and tray icon still need work ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)). Tested on openSUSE Tumbleweed (KDE Plasma, x86_64) in a VM, Cowork included ([#17](https://github.com/ajithakdev/claude-desktop-rpm/issues/17), [#31](https://github.com/ajithakdev/claude-desktop-rpm/pull/31)); Leap 16.0 is tested only in a container (install, `update` and uninstall, no desktop). On aarch64 the script fetches Anthropic's arm64 package; test reports are welcome.
+Tested on Fedora 44 and 45 Workstation (GNOME, x86_64), and from install to uninstall in fresh Fedora 44 and 45 containers. Reported working on KDE Plasma and Fedora Atomic ([#2](https://github.com/ajithakdev/claude-desktop-rpm/issues/2)), on Cinnamon, where you may need to log out or reboot once before the menu entry and tray icon appear, and on COSMIC with `gnome-keyring` installed ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)). Tested on openSUSE Tumbleweed (KDE Plasma, x86_64) in a VM, Cowork included ([#17](https://github.com/ajithakdev/claude-desktop-rpm/issues/17), [#31](https://github.com/ajithakdev/claude-desktop-rpm/pull/31)); Leap 16.0 is tested only in a container (install, `update` and uninstall, no desktop). On aarch64 the script fetches Anthropic's arm64 package, and `cowork` isn't supported yet ([#4](https://github.com/ajithakdev/claude-desktop-rpm/issues/4)); test reports are welcome.
 
 <details>
 <summary><b>Screenshot</b> (Fedora 44 GNOME, dark mode)</summary>
@@ -88,6 +88,8 @@ Tested on Fedora 44 and 45 Workstation (GNOME, x86_64), and from install to unin
 | `self-update` | Replace the script with the latest release, after checking it against that release's `SHA256SUMS`. The daily timer updates the app, not the script. |
 | `version` | Print this script's version and the installed Claude Desktop version. |
 | `uninstall` | Remove everything it added. Chats and sign-in stay. |
+
+In Bash, Tab completes the commands, their options and your profile names. It needs Fedora's `bash-completion` package, and works in terminals you open after installing.
 
 ## What it changes on your system
 
@@ -159,7 +161,7 @@ Run <code>claude-desktop-rpm doctor</code>. The <a href="RESOURCES-AND-GUIDE.md#
 
 ## Contributing
 
-Bug reports, test reports from other desktops and fixes are welcome. [CONTRIBUTING](.github/CONTRIBUTING.md) has the setup and the four test scripts, and there are [good first issues](https://github.com/ajithakdev/claude-desktop-rpm/labels/good%20first%20issue): test it on your desktop ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)) or add tab completion ([#16](https://github.com/ajithakdev/claude-desktop-rpm/issues/16)). Questions go to [Discussions](https://github.com/ajithakdev/claude-desktop-rpm/discussions).
+Bug reports, test reports from other desktops and fixes are welcome. [CONTRIBUTING](.github/CONTRIBUTING.md) has the setup and the four test scripts, and there are [good first issues](https://github.com/ajithakdev/claude-desktop-rpm/labels/good%20first%20issue): test it on XFCE, Hyprland, niri or LXQt ([#15](https://github.com/ajithakdev/claude-desktop-rpm/issues/15)), or let people stay on one Claude Desktop version ([#21](https://github.com/ajithakdev/claude-desktop-rpm/issues/21)). Questions go to [Discussions](https://github.com/ajithakdev/claude-desktop-rpm/discussions).
 
 ## Releases and downloads
 
@@ -182,11 +184,12 @@ These people found bugs, tested on other desktops or reviewed the project, and i
   <tr>
     <td align="center" valign="top" width="150"><a href="https://github.com/aurora"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-aurora.svg" width="72" height="72" alt="Harald Lapp" /></a><br /><a href="https://github.com/aurora"><sub><b>Harald Lapp</b></sub></a><br /><sub>KDE Plasma test <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/2">#2</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/edouard-lopez"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-edouard-lopez.svg" width="72" height="72" alt="Édouard Lopez" /></a><br /><a href="https://github.com/edouard-lopez"><sub><b>Édouard Lopez</b></sub></a><br /><sub>Cinnamon test <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/15">#15</a></sub></td>
-    <td align="center" valign="top" width="150"><a href="https://github.com/whud"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-whud.svg" width="72" height="72" alt="whud" /></a><br /><a href="https://github.com/whud"><sub><b>whud</b></sub></a><br /><sub>openSUSE support <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/31">#31</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/whud"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-whud.svg" width="72" height="72" alt="whud" /></a><br /><a href="https://github.com/whud"><sub><b>whud</b></sub></a><br /><sub>openSUSE support <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/31">#31</a>, script version <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/65">#65</a></sub></td>
   </tr>
   <tr>
     <td align="center" valign="top" width="150"><a href="https://github.com/ch3rrix"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-ch3rrix.svg" width="72" height="72" alt="ch3rrix" /></a><br /><a href="https://github.com/ch3rrix"><sub><b>ch3rrix</b></sub></a><br /><sub>Fedora 45 test <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/36">#36</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/michaaels"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-michaaels.svg" width="72" height="72" alt="Michael" /></a><br /><a href="https://github.com/michaaels"><sub><b>Michael</b></sub></a><br /><sub>Update test <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/36">#36</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/smashton818"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-smashton818.svg" width="72" height="72" alt="smashton818" /></a><br /><a href="https://github.com/smashton818"><sub><b>smashton818</b></sub></a><br /><sub>KDE and COSMIC tests <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/15">#15</a></sub></td>
   </tr>
 </table>
 
@@ -205,6 +208,11 @@ These people found bugs, tested on other desktops or reviewed the project, and i
     <td align="center" valign="top" width="150"><a href="https://github.com/NginxL"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-NginxL.svg" width="72" height="72" alt="NginxL" /></a><br /><a href="https://github.com/NginxL"><sub><b>NginxL</b></sub></a><br /><sub>openSUSE gawk fix <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/42">#42</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/jh-cmd-project"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-jh-cmd-project.svg" width="72" height="72" alt="jh-cmd-project" /></a><br /><a href="https://github.com/jh-cmd-project"><sub><b>jh-cmd-project</b></sub></a><br /><sub>Proxy and firewall guide <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/56">#56</a></sub></td>
     <td align="center" valign="top" width="150"><a href="https://github.com/MchMichael"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-MchMichael.svg" width="72" height="72" alt="MchMichael" /></a><br /><a href="https://github.com/MchMichael"><sub><b>MchMichael</b></sub></a><br /><sub>KWallet report <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/47">#47</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/eydamson-dev"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-eydamson-dev.svg" width="72" height="72" alt="Adamson Vispo" /></a><br /><a href="https://github.com/eydamson-dev"><sub><b>Adamson Vispo</b></sub></a><br /><sub>Link loop fix <a href="https://github.com/ajithakdev/claude-desktop-rpm/issues/66">#66</a></sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="150"><a href="https://github.com/jeremyjpj0916"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-jeremyjpj0916.svg" width="72" height="72" alt="jeremyjpj0916" /></a><br /><a href="https://github.com/jeremyjpj0916"><sub><b>jeremyjpj0916</b></sub></a><br /><sub>Cowork message on ARM <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/64">#64</a></sub></td>
+    <td align="center" valign="top" width="150"><a href="https://github.com/Kartikey22196"><img src="https://raw.githubusercontent.com/ajithakdev/claude-desktop-rpm/stats/avatar-Kartikey22196.svg" width="72" height="72" alt="KTK" /></a><br /><a href="https://github.com/Kartikey22196"><sub><b>KTK</b></sub></a><br /><sub>Tab completion <a href="https://github.com/ajithakdev/claude-desktop-rpm/pull/63">#63</a></sub></td>
   </tr>
 </table>
 
