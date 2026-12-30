@@ -4,6 +4,8 @@ All notable changes to claude-desktop-rpm. The format follows [Keep a Changelog]
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-30
+
 ### Added
 - Tab completion in Bash: `claude-desktop-rpm <Tab>` lists the commands, what each one takes (such as `update --force` or `doctor --report`), and your own profiles after `profile remove`. `install` and `update` write it and `uninstall` removes it ([#16](https://github.com/ajithakdev/claude-desktop-rpm/issues/16)).
 - `version` prints the script's own version on a new first line, above the `installed:` line, and `doctor --report` shows it next to the script's checksum ([#43](https://github.com/ajithakdev/claude-desktop-rpm/issues/43)).
@@ -158,7 +160,8 @@ Security release (#7). To upgrade from 1.1.0, download the new script and run `.
 ### Changed
 - Renamed from claude-desktop-fedora. The script is now `claude-desktop-rpm.sh`.
 
-[Unreleased]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/ajithakdev/claude-desktop-rpm/compare/v1.4.0...v1.4.1
